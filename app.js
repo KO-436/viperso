@@ -950,7 +950,7 @@ document.addEventListener('click', (e) => {
     case 'ring-mute': setRingMuted(!ringMuted()); changed = false; break;
     case 'goto-plan': ui.planId = id; ui.planTab = 'expenses'; return setTab('events');
     default:
-      if (el.dataset.action.startsWith('sync-')) Sync.action(el.dataset.action);
+      if (el.dataset.action.startsWith('sync-')) Sync.action(el.dataset.action, el);
       else eventsAction(el.dataset.action, el);
       return;
   }

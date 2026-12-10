@@ -116,9 +116,21 @@ begin
   if auth.uid() is null then raise exception 'not signed in'; end if;
   select * into s from spaces where invite_code = p_code;
   if not found then raise exception 'invalid invite'; end if;
-  insert into members (space_id, user_id, name) values (s.id, auth.uid(), coalesce(p_name, ''))
+  insert into members (space_id, user_id, name) values (s.id, auth.uid(), coalesce(trim(p_name), ''))
     on conflict (space_id, user_id) do update set name = excluded.name;
+  -- Same name joining again (new phone, app reinstalled…): it replaces the old entry.
+  if coalesce(p_name, '') <> '' then
+    delete from members where space_id = s.id and user_id <> auth.uid() and lower(trim(name)) = lower(trim(p_name));
+  end if;
   return s;
+end $$;
+
+-- Remove someone from a home or event you are in (moved out, old phone…).
+create or replace function public.remove_member(p_space uuid, p_user uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from members where space_id = p_space and user_id = auth.uid()) then raise exception 'no access'; end if;
+  delete from members where space_id = p_space and user_id = p_user;
 end $$;
 
 create or replace function public.leave_space(p_space uuid)
@@ -139,6 +151,8 @@ end $$;
 revoke execute on function public.create_space(text, text, uuid, text) from anon, public;
 revoke execute on function public.join_space(text, text)               from anon, public;
 revoke execute on function public.leave_space(uuid)                    from anon, public;
+revoke execute on function public.remove_member(uuid, uuid)            from anon, public;
+grant  execute on function public.remove_member(uuid, uuid)            to authenticated;
 revoke execute on function public.new_invite_code(uuid)                from anon, public;
 revoke execute on function public.space_preview(text)                  from anon, public;
 grant  execute on function public.create_space(text, text, uuid, text) to authenticated;

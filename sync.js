@@ -393,6 +393,7 @@ const Sync = (() => {
     return `
       <div class="list" style="box-shadow:none;border:1px solid var(--line)">
         <div class="item"><span class="dot" style="background:var(--pos)"></span><div class="grow"><div class="title">Shared home</div><div class="sub" id="home-members">Loading members…</div></div></div>
+        <div id="member-list"></div>
       </div>
       <div class="actions">
         <button type="button" class="btn primary" data-action="sync-invite-home">Invite someone</button>
@@ -415,14 +416,30 @@ const Sync = (() => {
       pull({ force: true }).catch(() => {}); // fresh "People at home" from the others, even with Settings open
       const ms = await checkMembers();
       const me = st.session?.user_id;
-      el.textContent = ms.map((m) => (m.name || '?') + (m.user_id === me ? ' (you)' : '')).join(', ') + (ms.length === 1 ? ': only you so far' : '');
+      el.textContent = ms.length === 1 ? 'Only you so far' : `${ms.length} phones linked`;
+      const count = {};
+      const key = (n) => (n || '').trim().toLowerCase();
+      ms.forEach((m) => { count[key(m.name)] = (count[key(m.name)] || 0) + 1; });
+      const day = (t) => t ? new Date(t).toLocaleDateString(locale, { day: 'numeric', month: 'short' }) : '';
+      const list = document.getElementById('member-list');
+      if (list) list.innerHTML = ms.map((m) => `
+        <div class="item member">
+          <div class="grow"><div class="title">${esc(m.name || '?')}${m.user_id === me ? ' <span class="muted">(you, this phone)</span>' : ''}</div>
+            <div class="sub">${count[key(m.name)] > 1 ? '<span class="neg">Same name twice: probably an old phone or browser · </span>' : ''}joined ${esc(day(m.joined_at))}</div></div>
+          ${m.user_id === me ? '' : `<button type="button" class="chip" data-action="sync-remove-member" data-user="${esc(m.user_id)}" data-name="${esc(m.name || '?')}" data-when="${esc(day(m.joined_at))}">Remove</button>`}
+        </div>`).join('');
     } catch { el.textContent = navigator.onLine ? 'Could not load members' : 'Offline'; }
   }
   // Everyone who joined the home belongs in "People at home".
   async function checkMembers() {
     if (!connected() || !st.homeId) return [];
-    const ms = await http(`/rest/v1/members?space_id=eq.${st.homeId}&select=name,user_id&order=joined_at.asc`);
-    const missing = ms.map((m) => m.name).filter((n) => n && !data.settings.people.includes(n));
+    const ms = await http(`/rest/v1/members?space_id=eq.${st.homeId}&select=name,user_id,joined_at&order=joined_at.asc`);
+    const have = new Set(data.settings.people.map((p) => p.trim().toLowerCase()));
+    const missing = [];
+    for (const m of ms) {
+      const n = (m.name || '').trim();
+      if (n && !have.has(n.toLowerCase())) { have.add(n.toLowerCase()); missing.push(n); }
+    }
     if (missing.length) {
       missing.forEach(adoptName);
       save();
@@ -439,7 +456,14 @@ const Sync = (() => {
     http(`/rest/v1/members?space_id=eq.${st.homeId}&user_id=eq.${st.session.user_id}`, { method: 'PATCH', body: { name: to } })
       .then(fillMembers).catch(() => {});
   }
-  function action(name) {
+  function action(name, el) {
+    if (name === 'sync-remove-member') {
+      const { user, name: who, when } = el.dataset;
+      if (!confirm(`Remove ${who} (joined ${when}) from the shared home?\nThat phone stops syncing. They can rejoin with an invite link.`)) return;
+      rpc('remove_member', { p_space: st.homeId, p_user: user }).then(() => { toast(`${who} removed`); fillMembers(); })
+        .catch((e) => toast('Could not remove: ' + e.message));
+      return;
+    }
     if (name === 'sync-create-home') {
       openSheet(`
         <form>

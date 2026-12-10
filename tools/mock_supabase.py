@@ -85,7 +85,7 @@ class H(BaseHTTPRequestHandler):
             return self.reply(200, [s for s in spaces.values() if can_access(uid, s['id'])])
         if u.path == '/rest/v1/members':
             sid = q['space_id'][0][3:]
-            return self.reply(200, [{'name': m['name'], 'user_id': m['user_id']} for m in members if m['space_id'] == sid and can_access(uid, sid)])
+            return self.reply(200, [{'name': m['name'], 'user_id': m['user_id'], 'joined_at': m.get('joined_at')} for m in members if m['space_id'] == sid and can_access(uid, sid)])
         self.reply(404, {'message': 'not found'})
 
     def do_PATCH(self):
@@ -136,7 +136,7 @@ class H(BaseHTTPRequestHandler):
             if fn == 'create_space':
                 if b['p_parent'] and not can_access(uid, b['p_parent']): return self.reply(400, {'message': 'no access'})
                 s = {'id': str(uuid.uuid4()), 'kind': b['p_kind'], 'name': b['p_name'] or '', 'parent': b['p_parent'], 'invite_code': uuid.uuid4().hex, 'created_by': uid}
-                spaces[s['id']] = s; members.append({'space_id': s['id'], 'user_id': uid, 'name': b['p_member_name'] or ''})
+                spaces[s['id']] = s; members.append({'space_id': s['id'], 'user_id': uid, 'name': b['p_member_name'] or '', 'joined_at': now()})
                 return self.reply(200, s)
             if fn == 'space_preview':
                 return self.reply(200, [{'kind': s['kind'], 'name': s['name']} for s in spaces.values() if s['invite_code'] == b['p_code']])
@@ -145,13 +145,19 @@ class H(BaseHTTPRequestHandler):
                 if not s: return self.reply(400, {'message': 'invalid invite'})
                 mm = next((x for x in members if x['space_id'] == s['id'] and x['user_id'] == uid), None)
                 if mm: mm['name'] = b['p_name']
-                else: members.append({'space_id': s['id'], 'user_id': uid, 'name': b['p_name']})
+                else: members.append({'space_id': s['id'], 'user_id': uid, 'name': (b['p_name'] or '').strip(), 'joined_at': now()})
+                if (b['p_name'] or '').strip():
+                    members[:] = [x for x in members if not (x['space_id'] == s['id'] and x['user_id'] != uid and x['name'].strip().lower() == b['p_name'].strip().lower())]
                 return self.reply(200, s)
             if fn == 'save_push_sub':
                 subs[b['p_endpoint']] = {'user_id': uid, 'p256dh': b['p_p256dh'], 'auth': b['p_auth']}
                 return self.reply(204)
             if fn == 'remove_push_sub':
                 if subs.get(b['p_endpoint'], {}).get('user_id') == uid: subs.pop(b['p_endpoint'])
+                return self.reply(204)
+            if fn == 'remove_member':
+                if not any(x['space_id'] == b['p_space'] and x['user_id'] == uid for x in members): return self.reply(400, {'message': 'no access'})
+                members[:] = [x for x in members if not (x['space_id'] == b['p_space'] and x['user_id'] == b['p_user'])]
                 return self.reply(204)
             if fn == 'leave_space':
                 members[:] = [x for x in members if not (x['space_id'] == b['p_space'] and x['user_id'] == uid)]
