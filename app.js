@@ -204,7 +204,11 @@ const VIEWS = {
 
     return `
       <p class="greeting">${hello} · ${esc(dateStr)}</p>
-      ${Sync.enabled ? `<button class="ring-btn" data-action="sync-ring" aria-label="Ring the others at home"><span class="ring-snake">🐍</span><span class="grow"><b>Ring the others</b><span class="small">${Sync.homeShared ? 'Their phones rattle' : 'Share your home first'}</span></span></button>` : ''}
+      ${Sync.enabled ? `<div class="ring-row">
+        <button class="ring-btn" data-action="sync-ring" aria-label="Ring the others at home"><span class="ring-snake">🐍</span><span class="grow"><b>Ring the others</b><span class="small">${Sync.homeShared ? 'Their phones rattle' : 'Share your home first'}</span></span></button>
+        <button class="ring-mute" data-action="ring-mute" aria-pressed="${ringMuted()}" aria-label="${ringMuted() ? 'Rings are silenced on this phone. Tap to hear them again' : 'Silence rings on this phone'}" title="${ringMuted() ? 'Rings silenced' : 'Silence rings'}">
+          <span aria-hidden="true">${ringMuted() ? '🔕' : '🔔'}</span><span class="small">${ringMuted() ? 'Silenced' : 'Sound on'}</span></button>
+      </div>` : ''}
       <div class="home-grid">
         <button class="tile" data-goto="money"><span class="label">Balance</span><span class="value ${bal < 0 ? 'neg' : ''}">${fmtMoney(bal)}</span><span class="small muted">${fmtMoney(-out)} this month</span></button>
         <button class="tile" data-goto="groceries"><span class="label">To buy</span><span class="value">${toBuy}</span><span class="small muted">${toBuy === 1 ? 'item' : 'items'} on the list</span></button>
@@ -929,6 +933,7 @@ document.addEventListener('click', (e) => {
     case 'recap-open': // from "Spending by category" on the month view
       Object.assign(ui, { moneyMode: 'recap', recapBy: el.dataset.by, recapFocus: el.dataset.v, recapPeriod: 'month' });
       changed = false; window.scrollTo(0, 0); break;
+    case 'ring-mute': setRingMuted(!ringMuted()); changed = false; break;
     case 'goto-plan': ui.planId = id; ui.planTab = 'expenses'; return setTab('events');
     default:
       if (el.dataset.action.startsWith('sync-')) Sync.action(el.dataset.action);
@@ -987,6 +992,14 @@ window.addEventListener('storage', (e) => { if (e.key === STORE_KEY) { data = lo
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#sheet').hidden) render(); });
 
 /* ---------- 🐍 rattle ---------- */
+// Silence rings on this phone only (not shared). The service worker reads it too, from the cache storage.
+const MUTE_KEY = 'viperso.ringMuted';
+const ringMuted = () => localStorage.getItem(MUTE_KEY) === '1';
+function setRingMuted(on) {
+  localStorage.setItem(MUTE_KEY, on ? '1' : '0');
+  if ('caches' in window) caches.open('viperso-prefs').then((c) => c.put('ring-muted', new Response(on ? '1' : '0'))).catch(() => {});
+  toast(on ? '🔕 Rings silenced on this phone' : '🔔 Rings will rattle again');
+}
 const RATTLE_VIBRATION = Array.from({ length: 36 }, (_, i) => (i % 2 ? 22 : 38)); // buzz-pause… like a rattle
 let rattleAudio;
 function playRattle() {
@@ -996,6 +1009,7 @@ function playRattle() {
   return rattleAudio.play().then(() => true).catch(() => false); // may be refused if the phone wants a tap first
 }
 function ringReceived(from) {
+  if (ringMuted()) return toast(`🔕 ${from} rang you (silenced)`);
   playRattle().then((played) => {
     if (played) toast(`🐍 ${from} is ringing you!`);
     else showRingToast(from);
