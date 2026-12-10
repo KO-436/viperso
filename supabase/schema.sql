@@ -103,10 +103,20 @@ begin
   return s;
 end $$;
 
+-- An invite is the full code (in links) or its first 8 characters (typed by hand, any case).
+create or replace function public.find_invite(p_code text)
+returns uuid language sql stable security definer set search_path = public as $$
+  select id from spaces
+  where invite_code = p_code
+     or (length(p_code) = 8 and left(invite_code, 8) = lower(p_code))
+  order by created_at limit 1;
+$$;
+revoke execute on function public.find_invite(text) from anon, public;
+
 -- What an invite link points to (shown before joining).
 create or replace function public.space_preview(p_code text)
 returns table (kind text, name text) language sql stable security definer set search_path = public as $$
-  select kind, name from spaces where invite_code = p_code;
+  select kind, name from spaces where id = public.find_invite(p_code);
 $$;
 
 create or replace function public.join_space(p_code text, p_name text)
@@ -114,7 +124,7 @@ returns public.spaces language plpgsql security definer set search_path = public
 declare s spaces;
 begin
   if auth.uid() is null then raise exception 'not signed in'; end if;
-  select * into s from spaces where invite_code = p_code;
+  select * into s from spaces where id = find_invite(p_code);
   if not found then raise exception 'invalid invite'; end if;
   insert into members (space_id, user_id, name) values (s.id, auth.uid(), coalesce(trim(p_name), ''))
     on conflict (space_id, user_id) do update set name = excluded.name;

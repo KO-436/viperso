@@ -287,13 +287,15 @@ const Sync = (() => {
     save();
     render();
   }
+  // The 8-character version of an invite, easy to type: "3308 CABB"
+  const shortCode = (code) => code ? code.slice(0, 8).toUpperCase().replace(/^(.{4})/, '$1 ') : '';
   const inviteUrl = (code) => `${location.origin}${location.pathname}#join=${code}`;
   async function shareInvite(spaceId, what) {
     const s = st.spaces[spaceId];
     if (!s) return toast('Not shared yet');
     const url = inviteUrl(s.invite_code);
     const text = (what === 'home' ? 'Join our home on ViperSo:' : `Join "${s.name}" on ViperSo to add expenses:`)
-      + ' (if ViperSo is already on your home screen: open it, Settings → Sharing, and paste this link)';
+      + ` (already have ViperSo on your home screen? Open it, Settings → Sharing, and type the code ${shortCode(s.invite_code)})`;
     try {
       if (navigator.share) return await navigator.share({ title: 'ViperSo', text, url });
     } catch (e) { if (e.name === 'AbortError') return; }
@@ -320,7 +322,7 @@ const Sync = (() => {
     if (!info) return toast('This invite link is not valid any more');
     const isHome = info.kind === 'home';
     if (isHome && st.homeId) {
-      const already = Object.entries(st.spaces).find(([, s]) => s.invite_code === code);
+      const already = Object.entries(st.spaces).find(([, s]) => s.invite_code === code || s.invite_code?.startsWith(code));
       if (already) return toast('You are already in this home');
       if (!confirm('This phone is in another home. Leave it and join this one?\nWhat is on this phone stays here and can be shared with the new home.')) return;
       try { await leave(st.homeId); } catch (e) { return toast('Could not leave the other home: ' + e.message); }
@@ -334,8 +336,8 @@ const Sync = (() => {
         <h3>${isHome ? 'Join this home' : `Join “${esc(info.name)}”`}</h3>
         ${iosBrowser ? `<div class="card" style="background:var(--accent-soft);box-shadow:none;margin:0 0 14px;padding:12px 14px">
           <b>Using ViperSo from your home screen?</b>
-          <p class="small" style="margin:4px 0 10px">On iPhone it doesn't see what you do here. Copy this link, open ViperSo from the home screen, then <b>Settings → Sharing</b> and paste it.</p>
-          <button type="button" class="btn" data-action="sync-copy-invite" data-url="${esc(url)}">Copy the invite link</button></div>` : ''}
+          <p class="small" style="margin:4px 0 10px">On iPhone it doesn't see what you do here. Open ViperSo from the home screen, go to <b>Settings → Sharing</b> and type this code:</p>
+          <div class="invite-code" style="font-size:24px;text-align:center;margin-bottom:4px">${esc(shortCode(code))}</div></div>` : ''}
         <p class="muted" style="margin-top:-6px">${isHome ? 'You will share money, calendar, groceries, tasks and events with the people in it.' : 'You will see this event and can add expenses, notes and links.'}</p>
         <label class="field"><span>Your name</span><input name="name" required value="${esc(st.myName)}" placeholder="e.g. Sam" autocomplete="given-name"></label>
         ${isHome && hasLocal ? `<label class="row small" style="margin:-4px 2px 14px;gap:10px"><input type="checkbox" name="keep" checked style="width:20px;height:20px"> Also share what is already on this phone</label>` : ''}
@@ -397,7 +399,7 @@ const Sync = (() => {
 
   const joinBox = (label) => `
       <div class="field" style="margin-top:14px"><span>${label}</span>
-        <div class="row" style="gap:8px"><input id="join-paste" placeholder="Paste the invite link" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0">
+        <div class="row" style="gap:8px"><input id="join-paste" placeholder="e.g. 3308 CABB" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex:1;min-width:0">
           ${navigator.clipboard?.readText ? '<button type="button" class="btn" style="flex:none;width:auto" data-action="sync-paste-clip">Paste</button>' : ''}
           <button type="button" class="btn primary" style="flex:none;width:auto" data-action="sync-join-paste">Join</button></div></div>`;
   function settingsHTML() {
@@ -405,17 +407,18 @@ const Sync = (() => {
     if (!st.homeId) return `
       <p class="small muted" style="margin:0 4px 10px">Share money, calendar, groceries and tasks with the people you live with. Each person opens an invite link: no account, no password.</p>
       <div class="actions"><button type="button" class="btn primary" data-action="sync-create-home">Share this home</button></div>
-      ${joinBox('Someone already shared it? Paste their invite link')}`;
+      ${joinBox('Someone already shared it? Type their invite code')}`;
     return `
       <div class="list" style="box-shadow:none;border:1px solid var(--line)">
-        <div class="item"><span class="dot" style="background:var(--pos)"></span><div class="grow"><div class="title">Shared home</div><div class="sub" id="home-members">Loading members…</div></div></div>
+        <div class="item"><span class="dot" style="background:var(--pos)"></span><div class="grow"><div class="title">Shared home</div><div class="sub" id="home-members">Loading members…</div></div>
+          <div style="text-align:right"><div class="small muted">Invite code</div><div class="invite-code">${esc(shortCode(st.spaces[st.homeId]?.invite_code))}</div></div></div>
         <div id="member-list"></div>
       </div>
       <div class="actions">
         <button type="button" class="btn primary" data-action="sync-invite-home">Invite someone</button>
         <button type="button" class="btn danger" data-action="sync-leave-home">Leave</button>
       </div>
-      ${joinBox('Join a different home with an invite link')}
+      ${joinBox('Join a different home with its invite code')}
       <div class="setting-switch" style="margin-top:18px"><span id="rings-recv-label"><b>Receive rings on this phone</b></span>
         ${ringsSupported() ? `<button type="button" class="switch" role="switch" aria-labelledby="rings-recv-label" aria-checked="${!!(st.ringsOn && Notification.permission === 'granted')}" data-action="${st.ringsOn && Notification.permission === 'granted' ? 'sync-rings-off' : 'sync-rings-on'}"></button>` : ''}</div>
       <p class="small muted" style="margin:0 4px 10px">${!ringsSupported() ? 'This browser cannot receive rings. On iPhone, add ViperSo to the home screen first (Share → Add to Home Screen) and open it from there.'
@@ -474,7 +477,12 @@ const Sync = (() => {
       .then(fillMembers).catch(() => {});
   }
   // Invite links open in the browser, not in an installed app (which keeps its own data on iPhone): join by pasting.
-  const codeFrom = (text) => (String(text).match(/join=([\w-]+)/) || String(text).trim().match(/^([0-9a-f]{32})$/i) || [])[1];
+  const codeFrom = (text) => {
+    const link = String(text).match(/join=([\w-]+)/);
+    if (link) return link[1];
+    const t = String(text).replace(/[\s-]+/g, '').toLowerCase();
+    return /^[0-9a-f]{8}([0-9a-f]{24})?$/.test(t) ? t : null;
+  };
   function action(name, el) {
     if (name === 'sync-paste-clip') {
       navigator.clipboard.readText().then((t) => {
@@ -486,7 +494,7 @@ const Sync = (() => {
     }
     if (name === 'sync-join-paste') {
       const code = codeFrom(document.getElementById('join-paste')?.value || '');
-      if (!code) return toast('Paste the whole invite link (it contains #join=…)');
+      if (!code) return toast('Type the 8-character invite code (letters A–F and numbers), or paste the link');
       closeSheet();
       handleJoinLink(code);
       return;

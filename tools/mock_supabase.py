@@ -138,10 +138,12 @@ class H(BaseHTTPRequestHandler):
                 s = {'id': str(uuid.uuid4()), 'kind': b['p_kind'], 'name': b['p_name'] or '', 'parent': b['p_parent'], 'invite_code': uuid.uuid4().hex, 'created_by': uid}
                 spaces[s['id']] = s; members.append({'space_id': s['id'], 'user_id': uid, 'name': b['p_member_name'] or '', 'joined_at': now()})
                 return self.reply(200, s)
+            def find(c):
+                return next((s for s in spaces.values() if s['invite_code'] == c or (len(c) == 8 and s['invite_code'][:8] == c.lower())), None)
             if fn == 'space_preview':
-                return self.reply(200, [{'kind': s['kind'], 'name': s['name']} for s in spaces.values() if s['invite_code'] == b['p_code']])
+                s = find(b['p_code']); return self.reply(200, [{'kind': s['kind'], 'name': s['name']}] if s else [])
             if fn == 'join_space':
-                s = next((s for s in spaces.values() if s['invite_code'] == b['p_code']), None)
+                s = find(b['p_code'])
                 if not s: return self.reply(400, {'message': 'invalid invite'})
                 mm = next((x for x in members if x['space_id'] == s['id'] and x['user_id'] == uid), None)
                 if mm: mm['name'] = b['p_name']
