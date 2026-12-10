@@ -329,25 +329,33 @@ button.cat-row { all: unset; display: block; width: 100%; padding: 6px 0; cursor
 .person-row input { flex: 1; }
 a.grow:active { opacity: .6; }
 
-/* ---------- 🐍 ring ---------- */
+/* ---------- ring ---------- */
 .ring-row { display: flex; gap: 10px; margin: 0 0 16px; align-items: stretch; }
-.ring-mute { all: unset; box-sizing: border-box; flex: none; width: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  cursor: pointer; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); font-size: 22px; }
-.ring-mute .small { font-size: 11px; color: var(--muted); }
-.ring-mute[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
-.ring-mute[aria-pressed="true"] .small { color: var(--accent); font-weight: 600; }
-.ring-mute:active { transform: scale(.96); }
-.ring-mute:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ring-sound { flex: none; width: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 18px; background: var(--surface); border: 1px solid var(--line); }
+.ring-sound .small { font-size: 12px; color: var(--muted); font-weight: 500; }
 .ring-btn { all: unset; box-sizing: border-box; flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; cursor: pointer;
   margin: 0; padding: 14px 16px; border-radius: 18px; background: var(--sage-soft); color: var(--text); border: 1px solid var(--line); }
 .ring-btn b { display: block; font-size: 16px; }
 .ring-btn .small { color: var(--muted); }
 .ring-btn:active { transform: scale(.98); }
 .ring-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.ring-snake { font-size: 30px; line-height: 1; display: inline-block; }
-.ring-btn.shaking .ring-snake { animation: rattle .09s linear infinite; }
+.ring-snake { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--sage); }
+.ring-snake svg { width: 30px; height: 30px; }
+.ring-big { width: 72px; height: 72px; margin: 0 auto 6px; border-radius: 50%; display: grid; place-items: center; background: var(--sage-soft); color: var(--sage); }
+.ring-big svg { width: 44px; height: 44px; }
+.ring-btn.shaking .ring-snake svg { animation: rattle .09s linear infinite; }
 @keyframes rattle { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
-@media (prefers-reduced-motion: reduce) { .ring-btn.shaking .ring-snake { animation: none; } }
+/* on/off switch */
+.switch { all: unset; box-sizing: border-box; position: relative; flex: none; width: 48px; height: 28px; border-radius: 14px; cursor: pointer;
+  background: var(--muted); transition: background .2s; }
+.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fffaf3;
+  box-shadow: 0 1px 3px rgba(40,20,5,.3); transition: transform .2s; }
+.switch[aria-checked="true"] { background: var(--sage); }
+.switch[aria-checked="true"]::after { transform: translateX(20px); }
+.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.setting-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 4px 6px; }
+@media (prefers-reduced-motion: reduce) { .ring-btn.shaking .ring-snake svg { animation: none; } .switch, .switch::after { transition: none; } }
 
 /* ---------- task categories ---------- */
 .cat-filter { flex-wrap: nowrap; overflow-x: auto; margin: -4px 0 14px; padding-bottom: 2px; scrollbar-width: none; }

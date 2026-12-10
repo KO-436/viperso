@@ -48,7 +48,7 @@ Publish the folder with GitHub Pages (see the README). Invite links point to whe
 - **Home:** on your phone, open **Settings → Sharing → Share this home**, enter your name, then send the invite link to the people you live with. They open it, type their name, and you're synced.
 - **Event with friends:** open the event → **Share** (or **Invite**). Friends who open the link see only that event, not your home, and can add expenses from their own phone.
 
-## 7. 🐍 Rings (the "Ring the others" button)
+## 7. Rings (the "Ring the others" button)
 
 Rings go through a small Supabase function that sends the notifications. One time:
 
@@ -57,7 +57,7 @@ Rings go through a small Supabase function that sends the notifications. One tim
    - `VAPID_PUBLIC_KEY`: the `vapidPublicKey` value in `config.js`
    - `VAPID_PRIVATE_KEY`: the content of `supabase/vapid-private-key.txt`. This file stays on your computer: it is never uploaded to GitHub. Never share it. If it leaks, ask for new keys.
 3. **Edge Functions → Deploy a new function → Via Editor**: name it exactly `ring`, replace the sample code with the whole content of `supabase/functions/ring/index.ts`, and **Deploy**.
-4. On each phone: **Settings → Sharing → Turn on rings**, then allow notifications.
+4. On each phone: **Settings → Sharing → Receive rings on this phone** (switch on), then allow notifications.
    - Android: works in Chrome once ViperSo is installed.
    - iPhone: only from the home-screen app (iOS 16.4 or later), not from Safari's tab.
 

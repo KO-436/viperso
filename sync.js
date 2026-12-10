@@ -398,15 +398,13 @@ const Sync = (() => {
         <button type="button" class="btn primary" data-action="sync-invite-home">Invite someone</button>
         <button type="button" class="btn danger" data-action="sync-leave-home">Leave</button>
       </div>
-      <div class="section-title" style="margin-top:18px">🐍 Rings on this phone</div>
+      <div class="setting-switch" style="margin-top:18px"><span id="rings-recv-label"><b>Receive rings on this phone</b></span>
+        ${ringsSupported() ? `<button type="button" class="switch" role="switch" aria-labelledby="rings-recv-label" aria-checked="${!!(st.ringsOn && Notification.permission === 'granted')}" data-action="${st.ringsOn && Notification.permission === 'granted' ? 'sync-rings-off' : 'sync-rings-on'}"></button>` : ''}</div>
       <p class="small muted" style="margin:0 4px 10px">${!ringsSupported() ? 'This browser cannot receive rings. On iPhone, add ViperSo to the home screen first (Share → Add to Home Screen) and open it from there.'
         : st.ringsOn && Notification.permission === 'granted' ? 'On: this phone rattles when someone at home rings.'
-        : Notification.permission === 'denied' ? 'Blocked: allow notifications for ViperSo in the phone settings, then turn rings on.'
-        : 'Off: turn on to hear the others ring you.'}</p>
+        : Notification.permission === 'denied' ? 'Blocked: allow notifications for ViperSo in the phone settings, then switch rings on.'
+        : 'Off: switch on to hear the others ring you.'}</p>
       <div class="actions">
-        ${ringsSupported() ? (st.ringsOn && Notification.permission === 'granted'
-          ? '<button type="button" class="btn" data-action="sync-rings-off">Turn off</button>'
-          : '<button type="button" class="btn primary" data-action="sync-rings-on">Turn on rings</button>') : ''}
         <button type="button" class="btn" data-action="sync-rattle-test">Hear the rattle</button>
       </div>`;
   }
@@ -439,7 +437,7 @@ const Sync = (() => {
     if (name === 'sync-invite-home') shareInvite(st.homeId, 'home');
     if (name === 'sync-ring') ring();
     if (name === 'sync-rattle-test') playRattle();
-    if (name === 'sync-rings-on') enableRings().then(() => { toast('Rings on 🐍'); refreshSettings(); }).catch((e) => toast(e.message));
+    if (name === 'sync-rings-on') enableRings().then(() => { toast('Rings on'); refreshSettings(); }).catch((e) => toast(e.message));
     if (name === 'sync-rings-off') disableRings().then(() => { toast('Rings off'); refreshSettings(); }).catch((e) => toast(e.message));
     if (name === 'sync-leave-home' && confirm('Leave the shared home? This phone keeps a copy, but stops syncing.')) {
       leave(st.homeId).then(() => { closeSheet(); toast('You left the home'); }).catch((e) => toast(e.message));
@@ -457,7 +455,7 @@ const Sync = (() => {
   }
   const meFor = (p) => st.planMe[p.id] || (p.people.includes(st.myName) ? st.myName : null);
 
-  /* ---------- 🐍 ring ---------- */
+  /* ---------- ring ---------- */
   const VAPID = CFG.vapidPublicKey || '';
   const ringsSupported = () => !!(VAPID && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
   const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4)), (c) => c.charCodeAt(0));
@@ -499,8 +497,8 @@ const Sync = (() => {
     btn?.classList.add('shaking');
     try {
       const r = await http('/functions/v1/ring', { method: 'POST', body: { space: st.homeId } });
-      if (r.reached.length) toast(`🐍 Rang ${r.reached.join(', ')}` + (r.notReached.length ? ` · ${r.notReached.join(', ')} can't hear rings yet` : ''));
-      else if (r.notReached.length) toast(`Nobody can hear it yet: ${r.notReached.join(', ')} must turn rings on (Settings → Sharing)`);
+      if (r.reached.length) toast(`Rang ${r.reached.join(', ')}` + (r.notReached.length ? ` · ${r.notReached.join(', ')} can't hear rings yet` : ''));
+      else if (r.notReached.length) toast(`Nobody can hear it yet: ${r.notReached.join(', ')} must switch rings on (Settings → Sharing)`);
       else toast('Nobody else in this home yet: invite them first');
     } catch (e) {
       toast(e.message === 'too fast' ? 'Easy, snake: wait a few seconds' : !navigator.onLine ? 'Offline: no ring sent' : 'Ring failed: ' + e.message);

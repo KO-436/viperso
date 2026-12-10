@@ -28,7 +28,7 @@ self.addEventListener('fetch', (e) => {
   }));
 });
 
-// 🐍 A ring from someone at home (sent through Supabase, works even when ViperSo is closed).
+// A ring from someone at home (sent through Supabase, works even when ViperSo is closed).
 const RATTLE_VIBRATION = Array.from({ length: 36 }, (_, i) => (i % 2 ? 22 : 38));
 self.addEventListener('push', (e) => {
   let msg = {};
@@ -40,8 +40,8 @@ self.addEventListener('push', (e) => {
     const muted = await caches.open('viperso-prefs').then((c) => c.match('ring-muted')).then((r) => r ? r.text() : '0').then((t) => t === '1').catch(() => false);
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     wins.forEach((w) => w.postMessage({ type: 'ring', from })); // an open app plays the rattle itself (unless silenced)
-    await self.registration.showNotification(muted ? `🔕 ${from} rang you` : `🐍 Ssss… ${from} is ringing you!`, {
-      body: muted ? 'Rings are silenced on this phone' : 'Tap to open ViperSo',
+    await self.registration.showNotification(muted ? `${from} rang you` : `Ssss… ${from} is ringing you!`, {
+      body: muted ? 'Rings are off on this phone' : 'Tap to open ViperSo',
       icon: 'icons/icon-192.png',
       badge: 'icons/icon-192.png',
       tag: 'ring', renotify: !muted, requireInteraction: !muted, silent: muted,
