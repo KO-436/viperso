@@ -22,8 +22,9 @@
   --shadow: 0 1px 2px rgba(60,35,15,.05), 0 4px 16px rgba(60,35,15,.06);
   color-scheme: light dark;
 }
+/* Dark colours: used when the phone is in dark mode (Appearance: Auto), or always with Appearance: Dark. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #1c1510;        /* espresso */
     --surface: #271e17;
     --surface-2: #33281f;
@@ -42,6 +43,26 @@
     --shadow: none;
   }
 }
+:root[data-theme="dark"] {
+  --bg: #1c1510;        /* espresso */
+  --surface: #271e17;
+  --surface-2: #33281f;
+  --text: #f3e9dc;
+  --muted: #ab9a89;
+  --line: #3f3227;
+  --accent: #e0894f;    /* warm orange */
+  --on-accent: #241309;
+  --accent-soft: #4a2e1d;
+  --sage: #9bb38c;
+  --sage-soft: #2f3a29;
+  --coffee: #c49a74;
+  --pos: #a3c293;
+  --neg: #ee8a76;
+  --warn: #e5b562;
+  --shadow: none;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; }

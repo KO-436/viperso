@@ -706,6 +706,10 @@ function settingsForm() {
   openSheet(`
     <form>
       <h3>Settings</h3>
+      <div class="field"><span>Appearance (this phone)</span>
+        <div class="segmented" id="theme-pick" style="margin:0">${[['auto', 'Auto'], ['light', '☀️ Light'], ['dark', '🌙 Dark']].map(([k, l]) => `<button type="button" data-action="set-theme" data-t="${k}" aria-pressed="${themeChoice() === k}">${l}</button>`).join('')}</div>
+        <span class="small muted" style="display:block;margin-top:6px">Auto follows the phone's own light/dark setting.</span>
+      </div>
       <div class="field"><span>People at home</span>
         <div id="people-list">${s.people.map((p) => personInput(p)).join('')}</div>
         <button type="button" class="btn ghost" id="add-person" style="padding:8px 0;width:auto">+ Add someone</button>
@@ -933,6 +937,7 @@ document.addEventListener('click', (e) => {
     case 'recap-open': // from "Spending by category" on the month view
       Object.assign(ui, { moneyMode: 'recap', recapBy: el.dataset.by, recapFocus: el.dataset.v, recapPeriod: 'month' });
       changed = false; window.scrollTo(0, 0); break;
+    case 'set-theme': setTheme(el.dataset.t); return;
     case 'ring-mute': setRingMuted(!ringMuted()); changed = false; break;
     case 'goto-plan': ui.planId = id; ui.planTab = 'expenses'; return setTab('events');
     default:
@@ -990,6 +995,26 @@ $('#settings-btn').onclick = settingsForm;
 window.addEventListener('storage', (e) => { if (e.key === STORE_KEY) { data = load(); render(); } });
 // Re-render when coming back to the app (date may have changed overnight).
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#sheet').hidden) render(); });
+
+/* ---------- appearance ---------- */
+// Per phone, not shared. 'auto' follows the phone's setting.
+const THEME_KEY = 'viperso.theme';
+const themeChoice = () => ['light', 'dark'].includes(localStorage.getItem(THEME_KEY)) ? localStorage.getItem(THEME_KEY) : 'auto';
+function applyTheme() {
+  const t = themeChoice();
+  if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  // colour of the phone's status bar
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+    const dark = m.media.includes('dark');
+    m.content = t === 'auto' ? (dark ? '#1c1510' : '#f4ece0') : t === 'dark' ? '#1c1510' : '#f4ece0';
+  });
+}
+function setTheme(t) {
+  localStorage.setItem(THEME_KEY, t);
+  applyTheme();
+  document.querySelectorAll('#theme-pick [data-t]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.t === t));
+}
+applyTheme();
 
 /* ---------- 🐍 rattle ---------- */
 // Silence rings on this phone only (not shared). The service worker reads it too, from the cache storage.
