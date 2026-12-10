@@ -5,8 +5,9 @@ ViperSo uses **Supabase** (free plan) as a small online database. It takes about
 ## 1. Create the Supabase project
 
 1. Go to https://supabase.com and sign up (free).
-2. **New project**. Pick any name (e.g. `viperso`) and a database password (save it somewhere; ViperSo doesn't need it). For the region, pick one close to you, e.g. *Central EU (Frankfurt)* or *West EU (Paris)*.
-3. Wait a minute for it to start.
+2. Supabase first asks you to create an **organization**: it's just a folder for your projects. Give it any name (e.g. your name or `ViperSo`), choose the type **Personal** and the plan **Free ($0/month)**, then create it.
+3. You then land on **Create a new project** (or click **New project**). Pick any name (e.g. `viperso`) and a database password (save it somewhere; ViperSo doesn't need it). For the region, pick one close to you, e.g. *Central EU (Frankfurt)* or *West EU (Paris)*.
+4. Wait a minute or two for it to start.
 
 ## 2. Create the tables
 
