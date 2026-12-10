@@ -2,7 +2,25 @@
    Loaded before app.js; uses its helpers (data, esc, openSheet, …) at call time. */
 'use strict';
 
-const PLAN_EMOJIS = ['🎉', '🏖️', '⛰️', '🎂', '🍽️', '🏕️', '✈️', '🎄', '🏠', '🎿', '🎵', '⚽'];
+const PLAN_ICONS = {
+  party: '<path d="M4 20.5 8.6 8.6l6.8 6.8z"/><path d="M7 15l2 2M10.5 4.5c.8 1 .6 2.2-.3 2.9M19.5 13.5c-1-.8-2.2-.6-2.9.3M14 7.5c1.6-1.5 3.3-1.7 4.5-.5M15.5 3.5v.01M20.5 8.5v.01M17.5 3.8l.7-.7"/>',
+  beach: '<path d="M3.5 12a8.5 8.5 0 0 1 17 0z"/><path d="M12 3.5V12M12 12l-1 9M4 21h16"/><path d="M8 12c0-4 1.8-7 4-8.5M16 12c0-4-1.8-7-4-8.5"/>',
+  mountain: '<path d="M2.5 20 9 8l4.5 7.5L16 11.5 21.5 20z"/><path d="m6.6 12.4 1.6 1.1L9.6 12l1.6 1.1"/>',
+  birthday: '<rect x="4" y="11" width="16" height="9.5" rx="1.5"/><path d="M4 15.5c1.3 1 2.7 1 4 0s2.7-1 4 0 2.7 1 4 0 2.7-1 4 0M12 11V8"/><path d="M12 3.5c1 1 1 2.6 0 3-1-.4-1-2 0-3z"/>',
+  dinner: '<path d="M6 3v5a3 3 0 0 0 6 0V3M9 3v18"/><path d="M18 21V3c-2.2 1.4-3.2 4-3.2 8H18"/>',
+  camping: '<path d="M2.5 20.5 12 5l9.5 15.5z"/><path d="M9.5 20.5 12 15.5l2.5 5M10 2.5l2 2.5 2-2.5"/>',
+  travel: '<rect x="3.5" y="7" width="17" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M8.5 10.5v6M15.5 10.5v6"/>',
+  christmas: '<path d="M12 3 7.5 9h3L6.5 14.5H10L5.5 19.5h13L14 14.5h3.5L13.5 9h3z"/><path d="M12 19.5V22"/>',
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  ski: '<path d="M12 2.5v19M3.8 7.3l16.4 9.4M3.8 16.7l16.4-9.4"/><path d="m9.5 4 2.5 2 2.5-2M9.5 20l2.5-2 2.5 2"/>',
+  music: '<path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  sport: '<circle cx="12" cy="12" r="9"/><path d="m12 7.5 4.3 3.1-1.6 5h-5.4l-1.6-5z"/><path d="M12 3v4.5M16.3 10.6l4.3-1.4M14.7 15.6l2.6 3.7M9.3 15.6l-2.6 3.7M7.7 10.6 3.4 9.2"/>',
+};
+// Events made before the icons stored an emoji: same picture, as a line icon.
+const EMOJI_TO_ICON = {"🎉": "party", "🏖️": "beach", "⛰️": "mountain", "🎂": "birthday", "🍽️": "dinner", "🏕️": "camping", "✈️": "travel", "🎄": "christmas", "🏠": "home", "🎿": "ski", "🎵": "music", "⚽": "sport"};
+const planIconKey = (p) => (PLAN_ICONS[p.icon] ? p.icon : EMOJI_TO_ICON[p.emoji] || 'party');
+const iconSVG = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PLAN_ICONS[k] || PLAN_ICONS.party}</svg>`;
+const planIcon = (p, big = false) => `<span class="plan-icon${big ? ' big' : ''}">${iconSVG(planIconKey(p))}</span>`;
 
 const planById = (id) => data.plans.find((p) => p.id === id);
 const currentPlan = () => planById(ui.planId);
@@ -64,17 +82,17 @@ function viewPlanList() {
   const card = (p) => {
     const owed = settleUp(planBalances(p)).length;
     return `<button class="item" data-action="open-plan" data-id="${p.id}">
-      <span class="plan-emoji">${esc(p.emoji || '🎉')}</span>
+      ${planIcon(p)}
       <div class="grow">
         <div class="title ellipsis">${esc(p.name)}</div>
-        <div class="sub ellipsis">${[planDates(p), `${p.people.length} ${p.people.length === 1 ? 'person' : 'people'}`, owed ? `${owed} to settle` : '', p.space ? '🔗 shared' : ''].filter(Boolean).map(esc).join(' · ')}</div>
+        <div class="sub ellipsis">${[planDates(p), `${p.people.length} ${p.people.length === 1 ? 'person' : 'people'}`, owed ? `${owed} to settle` : '', p.space ? 'shared' : ''].filter(Boolean).map(esc).join(' · ')}</div>
       </div>
       <span class="amount small">${p.expenses.length ? fmtMoney(planTotal(p)) : ''}</span>
     </button>`;
   };
   if (!data.plans.length) {
     return `<div class="card" style="text-align:center;padding:28px 20px">
-      <div style="font-size:44px">🏖️</div>
+      <span class="plan-icon big" style="margin:0 auto">${iconSVG('beach')}</span>
       <h3 style="margin:8px 0 6px">Plan something together</h3>
       <p class="muted" style="margin:0 0 18px">A weekend, a trip, a birthday… Add who's coming, share expenses and see who owes whom. Keep notes and useful links in one place.</p>
       <button class="btn primary" data-action="new-plan" style="width:100%">Create an event</button>
@@ -119,7 +137,7 @@ function viewPlan(p) {
         <div class="item">
           <div class="grow"><div class="title">${esc(m.from)} → ${esc(m.to)}</div><div class="sub">${fmtMoney(m.amount)}</div></div>
           <button class="chip" data-action="settle" data-i="${i}">Mark paid</button>
-        </div>`).join('') : '<div class="empty">Everyone is even. 👌</div>'}</div>
+        </div>`).join('') : '<div class="empty">Everyone is even.</div>'}</div>
       <div class="actions"><button class="btn" data-action="share-plan">Share summary</button></div>`;
   }
 
@@ -130,7 +148,7 @@ function viewPlan(p) {
       <div class="section-title">Links<button data-action="add-link">+ Add</button></div>
       <div class="list">${p.links.length ? p.links.map((l) => `
         <div class="item">
-          <span style="font-size:20px">🔗</span>
+          <span class="pick-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg></span>
           <a class="grow" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;min-width:0">
             <div class="title ellipsis">${esc(l.title || l.url)}</div><div class="sub ellipsis">${esc(l.url.replace(/^https?:\/\//, ''))}</div></a>
           <button class="icon-btn" data-action="copy-link" data-id="${l.id}" aria-label="Copy link">⧉</button>
@@ -143,7 +161,7 @@ function viewPlan(p) {
     <button class="back" data-action="close-plan">${CHEV_L}<span>Events</span></button>
     <div class="card plan-head">
       <div class="row">
-        <span class="plan-emoji big-emoji">${esc(p.emoji || '🎉')}</span>
+        ${planIcon(p, true)}
         <div class="grow"><div class="plan-name">${esc(p.name)}</div><div class="small muted">${esc(planDates(p) || 'No date')}</div></div>
         <div class="row" style="gap:6px;flex-direction:column;align-items:stretch">
           <button class="chip" data-action="invite-plan">${p.space ? 'Invite' : 'Share'}</button>
@@ -166,14 +184,15 @@ function viewPlan(p) {
 function planForm(plan) {
   const isEdit = !!plan;
   const household = data.settings.people.filter(Boolean);
-  plan = plan || { name: '', emoji: '🎉', start: '', end: '', people: [...household] };
+  plan = plan || { name: '', icon: 'party', start: '', end: '', people: [...household] };
+  const curIcon = planIconKey(plan);
   const guests = plan.people.filter((p) => !household.includes(p));
   const used = new Set(isEdit ? plan.expenses.flatMap((x) => [x.paidBy, ...x.split]) : []);
   openSheet(`
     <form>
       <h3>${isEdit ? 'Edit event' : 'New event'}</h3>
-      <div class="chips emoji-pick" id="emoji-pick" style="margin-bottom:12px">${PLAN_EMOJIS.map((e) => `<button type="button" class="chip" data-e="${e}" aria-pressed="${e === plan.emoji}">${e}</button>`).join('')}</div>
-      <input type="hidden" name="emoji" value="${esc(plan.emoji)}">
+      <div class="icon-pick" id="icon-pick" role="group" aria-label="Picture">${Object.keys(PLAN_ICONS).map((k) => `<button type="button" data-k="${k}" aria-label="${k}" aria-pressed="${k === curIcon}">${iconSVG(k)}</button>`).join('')}</div>
+      <input type="hidden" name="icon" value="${curIcon}">
       <label class="field"><span>Name</span><input name="name" required value="${esc(plan.name)}" placeholder="e.g. Weekend in Annecy" autofocus></label>
       <div class="field-row">
         <label class="field"><span>From (optional)</span><input name="start" type="date" value="${plan.start || ''}"></label>
@@ -202,19 +221,19 @@ function planForm(plan) {
     if (!people.length) { toast('Add at least one person'); return false; }
     let end = fd.end;
     if (fd.start && end && end < fd.start) end = fd.start;
-    const next = { name: fd.name.trim(), emoji: fd.emoji, start: fd.start, end: fd.start ? end : '', people };
+    const next = { name: fd.name.trim(), icon: fd.icon, start: fd.start, end: fd.start ? end : '', people };
     if (!next.name) return false;
-    if (isEdit) Object.assign(plan, next);
+    if (isEdit) { delete plan.emoji; Object.assign(plan, next); }
     else {
       const p = { id: uid(), ...next, notes: '', links: [], expenses: [], createdAt: Date.now() };
       data.plans.push(p);
       ui.planId = p.id; ui.planTab = 'expenses';
     }
   });
-  $('#emoji-pick').onclick = (e) => {
-    const b = e.target.closest('[data-e]'); if (!b) return;
-    $('#emoji-pick').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
-    $('#sheet [name=emoji]').value = b.dataset.e;
+  $('#icon-pick').onclick = (e) => {
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    $('#icon-pick').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    $('#sheet [name=icon]').value = b.dataset.k;
   };
   $('#people-pick').onclick = (e) => {
     const b = e.target.closest('[data-p]'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
@@ -303,11 +322,11 @@ function linkForm(plan) {
 function planSummary(p) {
   const bal = planBalances(p);
   const moves = settleUp(bal);
-  const lines = [`${p.emoji || '🎉'} ${p.name}${p.start ? ` (${planDates(p)})` : ''}`];
+  const lines = [`${p.name}${p.start ? ` (${planDates(p)})` : ''}`];
   if (p.expenses.length) {
     lines.push('', `Total spent: ${fmtMoney(planTotal(p))}`, '', 'Balances:');
     bal.forEach((b) => lines.push(`• ${b.name}: ${Math.abs(b.net) < 0.005 ? 'settled' : fmtMoney(b.net, { sign: true })}`));
-    lines.push('', moves.length ? 'To settle up:' : 'Everyone is even 👌');
+    lines.push('', moves.length ? 'To settle up:' : 'Everyone is even.');
     moves.forEach((m) => lines.push(`• ${m.from} → ${m.to}: ${fmtMoney(m.amount)}`));
   }
   if (p.notes.trim()) lines.push('', 'Notes:', p.notes.trim());

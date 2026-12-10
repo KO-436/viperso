@@ -157,7 +157,7 @@ function eventRow(e, showDate = false, day = e.date) {
     <span class="time" ${cal ? `style="color:${cal.color}"` : ''}>${evTime(e, day)}</span>
     <div class="grow">
       <div class="title ellipsis">${esc(e.title)}</div>
-      <div class="sub ellipsis">${[showDate ? fmtDay(e.date) : '', evSpan(e), cal?.name, ppl.length ? '👥 ' + ppl.join(', ') : '', e.notes].filter(Boolean).map(esc).join(' · ')}</div>
+      <div class="sub ellipsis">${[showDate ? fmtDay(e.date) : '', evSpan(e), cal?.name, ppl.length ? 'With ' + ppl.join(', ') : '', e.notes].filter(Boolean).map(esc).join(' · ')}</div>
     </div>
   </button>`;
 }
@@ -320,7 +320,7 @@ const VIEWS = {
         <div class="cal-grid">${dows.map((d) => `<div class="dow">${esc(d)}</div>`).join('')}${cells}</div>
       </div>
       <div class="section-title"><span style="text-transform:none;letter-spacing:0;font-size:15px;color:var(--text)">${esc(fmtDay(sel, { weekday: 'long', day: 'numeric', month: 'long' }))}</span><button data-action="calendars">${data.calendars.length ? 'Calendars' : 'Import calendar'}</button></div>
-      ${dayPlans.length ? `<div class="list">${dayPlans.map((p) => `<button class="item" data-action="goto-plan" data-id="${p.id}"><span class="plan-emoji">${esc(p.emoji)}</span><div class="grow"><div class="title ellipsis">${esc(p.name)}</div><div class="sub">${esc(planDates(p))} · ${p.people.length} people</div></div></button>`).join('')}</div>` : ''}
+      ${dayPlans.length ? `<div class="list">${dayPlans.map((p) => `<button class="item" data-action="goto-plan" data-id="${p.id}">${planIcon(p)}<div class="grow"><div class="title ellipsis">${esc(p.name)}</div><div class="sub">${esc(planDates(p))} · ${p.people.length} people</div></div></button>`).join('')}</div>` : ''}
       <div class="list">${dayEvents.length ? dayEvents.map((e) => eventRow(e, false, sel)).join('') : `<div class="empty">${dayPlans.length ? 'Nothing else planned.' : 'Nothing planned.'}</div>`}</div>
       ${dayTasks.length ? `<div class="section-title">Tasks due</div><div class="list">${dayTasks.map(taskRow).join('')}</div>` : ''}
     `;
@@ -342,7 +342,7 @@ const VIEWS = {
         <input name="name" placeholder="Add an item… (e.g. milk x2)" autocomplete="off" enterkeyhint="done">
         <button type="submit">Add</button>
       </form>
-      <div class="list">${open.length ? open.map(row).join('') : '<div class="empty">The list is empty. 🎉</div>'}</div>
+      <div class="list">${open.length ? open.map(row).join('') : '<div class="empty">The list is empty.</div>'}</div>
       ${suggestions.length ? `<div class="section-title">Buy again</div><div class="chips" style="margin:0 2px 8px">${suggestions.map((n) => `<button class="chip" data-action="re-add" data-name="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>` : ''}
       ${done.length ? `<div class="section-title">In the cart (${done.length})<button data-action="clear-groceries">Clear</button></div><div class="list">${done.map(row).join('')}</div>` : ''}
     `;
@@ -976,11 +976,11 @@ function quickPicker() {
   openSheet(`
     <h3>Add…</h3>
     <div class="list" style="box-shadow:none;border:1px solid var(--line)">
-      <button class="item" data-pick="tx"><span class="title">💸 Expense or income</span></button>
-      <button class="item" data-pick="event"><span class="title">📅 Calendar entry</span></button>
-      <button class="item" data-pick="plan"><span class="title">🎉 Event with shared expenses</span></button>
-      <button class="item" data-pick="task"><span class="title">✅ Task</span></button>
-      <button class="item" data-pick="grocery"><span class="title">🛒 Grocery item</span></button>
+      <button class="item" data-pick="tx"><span class="pick-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M7 15h3"/></svg></span><span class="title">Expense or income</span></button>
+      <button class="item" data-pick="event"><span class="pick-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg></span><span class="title">Calendar entry</span></button>
+      <button class="item" data-pick="plan"><span class="pick-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.5"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.3 0 4 1.4 4.5 4"/></svg></span><span class="title">Event with shared expenses</span></button>
+      <button class="item" data-pick="task"><span class="pick-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="m8 12 3 3 5-6"/></svg></span><span class="title">Task</span></button>
+      <button class="item" data-pick="grocery"><span class="pick-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.5l2.2 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.3"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></svg></span><span class="title">Grocery item</span></button>
     </div>`);
   $('#sheet').onclick = (e) => {
     const p = e.target.closest('[data-pick]')?.dataset.pick; if (!p) return;

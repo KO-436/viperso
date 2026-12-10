@@ -358,7 +358,7 @@ const Sync = (() => {
       adoptName(name);
       save();
       setTab('home');
-      toast('Welcome home 🏠');
+      toast('Welcome home');
     } else {
       save();
       const p = data.plans.find((x) => x.space === s.id);
@@ -429,7 +429,7 @@ const Sync = (() => {
         if (!name) return false;
         const btn = document.querySelector('#sheet [type=submit]');
         btn.disabled = true; btn.textContent = 'Sharing…';
-        createHome(name).then(() => { closeSheet(); render(); toast('Home shared ✓ Now invite the others'); shareInvite(st.homeId, 'home'); })
+        createHome(name).then(() => { closeSheet(); render(); toast('Home shared. Now invite the others'); shareInvite(st.homeId, 'home'); })
           .catch((e) => { toast('Could not share: ' + e.message); btn.disabled = false; btn.textContent = 'Share'; });
         return false;
       });
