@@ -233,3 +233,6 @@ grant  execute on function public.save_push_sub(text, text, text) to authenticat
 grant  execute on function public.remove_push_sub(text)           to authenticated;
 grant  execute on function public.ring_targets(uuid)              to authenticated;
 grant  execute on function public.drop_push_subs(text[])          to authenticated;
+
+-- Tell the Data API about the new functions right away.
+notify pgrst, 'reload schema';
