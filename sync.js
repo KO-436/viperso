@@ -594,7 +594,10 @@ const Sync = (() => {
       else if (r.notReached.length) toast(`Nobody can hear it yet: ${r.notReached.join(', ')} must switch rings on (Settings → Sharing)`);
       else toast('Nobody else in this home yet: invite them first');
     } catch (e) {
-      toast(e.message === 'too fast' ? 'Easy, snake: wait a few seconds' : !navigator.onLine ? 'Offline: no ring sent' : 'Ring failed: ' + e.message);
+      toast(e.message === 'too fast' ? 'Easy, snake: wait a few seconds'
+        : !navigator.onLine ? 'Offline: no ring sent'
+        : /function was not found|not set in the Edge Function|failed to fetch|load failed/i.test(e.message) ? 'Could not reach the ring service: is the "ring" function deployed in Supabase? (SETUP.md, section 7)'
+        : 'Ring failed: ' + e.message);
     } finally { ringing = false; setTimeout(() => btn?.classList.remove('shaking'), 600); }
   }
 
