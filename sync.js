@@ -292,7 +292,8 @@ const Sync = (() => {
     const s = st.spaces[spaceId];
     if (!s) return toast('Not shared yet');
     const url = inviteUrl(s.invite_code);
-    const text = what === 'home' ? 'Join our home on ViperSo:' : `Join "${s.name}" on ViperSo to add expenses:`;
+    const text = (what === 'home' ? 'Join our home on ViperSo:' : `Join "${s.name}" on ViperSo to add expenses:`)
+      + ' (if ViperSo is already on your home screen: open it, Settings → Sharing, and paste this link)';
     try {
       if (navigator.share) return await navigator.share({ title: 'ViperSo', text, url });
     } catch (e) { if (e.name === 'AbortError') return; }
@@ -323,9 +324,16 @@ const Sync = (() => {
       return toast(already ? 'You are already in this home' : 'You are already in a home. Leave it first in Settings.');
     }
     const hasLocal = ['transactions', 'tasks', 'groceries', 'events'].some((c) => data[c].length);
+    // iPhone: the browser and the home-screen app keep separate data. Joining here would not reach the app.
+    const iosBrowser = /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches;
+    const url = inviteUrl(code);
     openSheet(`
       <form>
         <h3>${isHome ? 'Join this home' : `Join “${esc(info.name)}”`}</h3>
+        ${iosBrowser ? `<div class="card" style="background:var(--accent-soft);box-shadow:none;margin:0 0 14px;padding:12px 14px">
+          <b>Using ViperSo from your home screen?</b>
+          <p class="small" style="margin:4px 0 10px">On iPhone it doesn't see what you do here. Copy this link, open ViperSo from the home screen, then <b>Settings → Sharing</b> and paste it.</p>
+          <button type="button" class="btn" data-action="sync-copy-invite" data-url="${esc(url)}">Copy the invite link</button></div>` : ''}
         <p class="muted" style="margin-top:-6px">${isHome ? 'You will share money, calendar, groceries, tasks and events with the people in it.' : 'You will see this event and can add expenses, notes and links.'}</p>
         <label class="field"><span>Your name</span><input name="name" required value="${esc(st.myName)}" placeholder="e.g. Sam" autocomplete="given-name"></label>
         ${isHome && hasLocal ? `<label class="row small" style="margin:-4px 2px 14px;gap:10px"><input type="checkbox" name="keep" checked style="width:20px;height:20px"> Also share what is already on this phone</label>` : ''}
@@ -389,7 +397,9 @@ const Sync = (() => {
     if (!st.homeId) return `
       <p class="small muted" style="margin:0 4px 10px">Share money, calendar, groceries and tasks with the people you live with. Each person opens an invite link: no account, no password.</p>
       <div class="actions"><button type="button" class="btn primary" data-action="sync-create-home">Share this home</button></div>
-      <p class="small muted" style="margin:4px">Someone already shared it? Open the invite link they sent you.</p>`;
+      <div class="field" style="margin-top:14px"><span>Someone already shared it? Paste their invite link</span>
+        <div class="row" style="gap:8px"><input id="join-paste" placeholder="https://…#join=…" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0">
+          <button type="button" class="btn" style="flex:none;width:auto" data-action="sync-join-paste">Join</button></div></div>`;
     return `
       <div class="list" style="box-shadow:none;border:1px solid var(--line)">
         <div class="item"><span class="dot" style="background:var(--pos)"></span><div class="grow"><div class="title">Shared home</div><div class="sub" id="home-members">Loading members…</div></div></div>
@@ -456,7 +466,20 @@ const Sync = (() => {
     http(`/rest/v1/members?space_id=eq.${st.homeId}&user_id=eq.${st.session.user_id}`, { method: 'PATCH', body: { name: to } })
       .then(fillMembers).catch(() => {});
   }
+  // Invite links open in the browser, not in an installed app (which keeps its own data on iPhone): join by pasting.
+  const codeFrom = (text) => (String(text).match(/join=([\w-]+)/) || String(text).trim().match(/^([0-9a-f]{32})$/i) || [])[1];
   function action(name, el) {
+    if (name === 'sync-join-paste') {
+      const code = codeFrom(document.getElementById('join-paste')?.value || '');
+      if (!code) return toast('Paste the whole invite link (it contains #join=…)');
+      closeSheet();
+      handleJoinLink(code);
+      return;
+    }
+    if (name === 'sync-copy-invite') {
+      navigator.clipboard?.writeText(el.dataset.url).then(() => toast('Link copied. Now open ViperSo from your home screen')).catch(() => toast('Select the link and copy it'));
+      return;
+    }
     if (name === 'sync-remove-member') {
       const { user, name: who, when } = el.dataset;
       if (!confirm(`Remove ${who} (joined ${when}) from the shared home?\nThat phone stops syncing. They can rejoin with an invite link.`)) return;
