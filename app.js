@@ -674,7 +674,7 @@ function exportData() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 /* ---------- imported calendars (.ics) ---------- */
-const CAL_COLORS = ['#4f7fe0', '#d9822b', '#9b59b6', '#d0508a', '#2f9e8f', '#8a7a3c'];
+const CAL_COLORS = ['#c0703f', '#7d9a6f', '#6f8fa3', '#b8913e', '#9a6a8a', '#8b5e3c']; // terracotta, sage, dusty blue, ochre, plum, coffee
 function calendarsSheet() {
   const cals = data.calendars;
   openSheet(`

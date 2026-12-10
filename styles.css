@@ -1,35 +1,44 @@
 :root {
-  --bg: #f6f5f2;
-  --surface: #ffffff;
-  --surface-2: #efeee9;
-  --text: #1d1d1f;
-  --muted: #6e6d6a;
-  --line: #e3e1db;
-  --accent: #2f6f5e;
-  --accent-soft: #dcebe5;
-  --pos: #23845f;
-  --neg: #c2463c;
-  --warn: #b7791f;
+  /* warm & earthy: beige, coffee, terracotta, sage */
+  --bg: #f4ece0;          /* beige */
+  --surface: #fcf8f2;     /* cream */
+  --surface-2: #ece2d3;
+  --text: #2e2219;        /* dark coffee */
+  --muted: #6c5b50;
+  --line: #e2d5c3;
+  --accent: #a9552d;      /* terracotta / burnt orange */
+  --on-accent: #fff8ef;
+  --accent-soft: #f4dccb;
+  --sage: #6f8a63;
+  --sage-soft: #dfe7d6;
+  --coffee: #8b5e3c;
+  --pos: #436a3d;
+  --neg: #b03e2f;
+  --warn: #936010;
   --radius: 16px;
   --tabbar-h: 64px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
-  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.05);
+  --shadow: 0 1px 2px rgba(60,35,15,.05), 0 4px 16px rgba(60,35,15,.06);
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #16171a;
-    --surface: #212226;
-    --surface-2: #2a2b30;
-    --text: #f1f0ed;
-    --muted: #9a9993;
-    --line: #34353a;
-    --accent: #6cc4a8;
-    --accent-soft: #23392f;
-    --pos: #5ccf9c;
-    --neg: #f07a6f;
-    --warn: #e6b45c;
+    --bg: #1c1510;        /* espresso */
+    --surface: #271e17;
+    --surface-2: #33281f;
+    --text: #f3e9dc;
+    --muted: #ab9a89;
+    --line: #3f3227;
+    --accent: #e0894f;    /* warm orange */
+    --on-accent: #241309;
+    --accent-soft: #4a2e1d;
+    --sage: #9bb38c;
+    --sage-soft: #2f3a29;
+    --coffee: #c49a74;
+    --pos: #a3c293;
+    --neg: #ee8a76;
+    --warn: #e5b562;
     --shadow: none;
   }
 }
@@ -89,12 +98,11 @@ main { padding: 4px 16px 72px; max-width: 720px; margin: 0 auto; outline: none; 
   right: max(20px, calc(50% - 340px));
   bottom: calc(var(--tabbar-h) + var(--safe-b) + 16px);
   width: 56px; height: 56px; border-radius: 18px; border: 0;
-  background: var(--accent); color: #fff;
+  background: var(--accent); color: var(--on-accent);
   display: grid; place-items: center;
   box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 45%, transparent);
   transition: transform .15s;
 }
-@media (prefers-color-scheme: dark) { .fab { color: #10241d; } }
 .fab:active { transform: scale(.94); }
 .fab[hidden] { display: none; }
 
@@ -135,16 +143,15 @@ main { padding: 4px 16px 72px; max-width: 720px; margin: 0 auto; outline: none; 
   flex: none; width: 26px; height: 26px; border-radius: 50%;
   border: 2px solid var(--line); background: none; display: grid; place-items: center; padding: 0;
 }
-.check svg { width: 15px; height: 15px; opacity: 0; color: #fff; }
-.done .check { background: var(--accent); border-color: var(--accent); }
+.check svg { width: 15px; height: 15px; opacity: 0; color: var(--on-accent); }
+.done .check { background: var(--sage); border-color: var(--sage); }
 .done .check svg { opacity: 1; }
-@media (prefers-color-scheme: dark) { .check svg { color: #10241d; } }
 
 .pill {
   display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
   background: var(--surface-2); color: var(--muted);
 }
-.pill.accent { background: var(--accent-soft); color: var(--accent); }
+.pill.accent { background: var(--sage-soft); color: var(--pos); }
 .pill.late { background: color-mix(in srgb, var(--neg) 15%, transparent); color: var(--neg); }
 
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
@@ -157,9 +164,8 @@ main { padding: 4px 16px 72px; max-width: 720px; margin: 0 auto; outline: none; 
 }
 .quick-add input:focus { border-color: var(--accent); }
 .quick-add button {
-  border: 0; border-radius: 14px; background: var(--accent); color: #fff; padding: 0 16px; font-weight: 600;
+  border: 0; border-radius: 14px; background: var(--accent); color: var(--on-accent); padding: 0 16px; font-weight: 600;
 }
-@media (prefers-color-scheme: dark) { .quick-add button { color: #10241d; } }
 
 /* segmented control */
 .segmented { display: flex; background: var(--surface-2); border-radius: 12px; padding: 3px; margin-bottom: 14px; }
@@ -183,7 +189,7 @@ main { padding: 4px 16px 72px; max-width: 720px; margin: 0 auto; outline: none; 
 .balance-card .split > div { flex: 1; background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
 .amount { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 .bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-top: 6px; }
-.bar > span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.bar > span { display: block; height: 100%; background: var(--sage); border-radius: 99px; }
 .cat-row { padding: 6px 0; }
 
 /* ---------- calendar ---------- */
@@ -198,14 +204,13 @@ main { padding: 4px 16px 72px; max-width: 720px; margin: 0 auto; outline: none; 
 }
 .cal-day.other { color: var(--muted); opacity: .45; }
 .cal-day.today span { color: var(--accent); font-weight: 700; }
-.cal-day.selected { background: var(--accent); color: #fff; }
+.cal-day.selected { background: var(--accent); color: var(--on-accent); }
 .cal-day.selected span { color: inherit; }
-@media (prefers-color-scheme: dark) { .cal-day.selected { color: #10241d; } }
 .cal-dots { display: flex; gap: 2px; height: 5px; }
-.cal-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.cal-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--sage); }
 .cal-day.selected .cal-dots i { background: currentColor; }
 .cal-dots i.task { background: var(--warn); }
-.cal-dots i.plan { background: #d0508a; border-radius: 1px; }
+.cal-dots i.plan { background: var(--accent); border-radius: 1px; }
 .time { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 14px; width: 48px; flex: none; color: var(--accent); }
 
 /* ---------- sheet ---------- */
@@ -248,8 +253,7 @@ main { padding: 4px 16px 72px; max-width: 720px; margin: 0 auto; outline: none; 
   flex: 1; border: 0; border-radius: 14px; padding: 14px; font-weight: 600; font-size: 16px;
   background: var(--surface-2); color: var(--text);
 }
-.btn.primary { background: var(--accent); color: #fff; }
-@media (prefers-color-scheme: dark) { .btn.primary { color: #10241d; } }
+.btn.primary { background: var(--accent); color: var(--on-accent); }
 .btn.danger { background: none; color: var(--neg); flex: none; padding: 14px 10px; }
 .btn.ghost { background: none; color: var(--accent); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -278,7 +282,7 @@ button.cat-row { all: unset; display: block; width: 100%; padding: 6px 0; cursor
 .back { border: 0; background: none; color: var(--accent); display: inline-flex; align-items: center; gap: 2px; padding: 4px 0 12px; font-weight: 600; font-size: 16px; margin-left: -6px; }
 .month-chart { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; height: 110px; margin-top: 16px; align-items: end; }
 .month-chart > div { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
-.month-chart span { width: 100%; min-height: 2px; background: var(--accent); border-radius: 4px 4px 2px 2px; }
+.month-chart span { width: 100%; min-height: 2px; background: var(--sage); border-radius: 4px 4px 2px 2px; }
 .month-chart em { font-style: normal; font-size: 11px; color: var(--muted); }
 
 /* ---------- events ---------- */
