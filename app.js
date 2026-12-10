@@ -204,6 +204,7 @@ const VIEWS = {
 
     return `
       <p class="greeting">${hello} · ${esc(dateStr)}</p>
+      ${Sync.enabled ? `<button class="ring-btn" data-action="sync-ring" aria-label="Ring the others at home"><span class="ring-snake">🐍</span><span class="grow"><b>Ring the others</b><span class="small">${Sync.homeShared ? 'Their phones rattle' : 'Share your home first'}</span></span></button>` : ''}
       <div class="home-grid">
         <button class="tile" data-goto="money"><span class="label">Balance</span><span class="value ${bal < 0 ? 'neg' : ''}">${fmtMoney(bal)}</span><span class="small muted">${fmtMoney(-out)} this month</span></button>
         <button class="tile" data-goto="groceries"><span class="label">To buy</span><span class="value">${toBuy}</span><span class="small muted">${toBuy === 1 ? 'item' : 'items'} on the list</span></button>
@@ -985,9 +986,37 @@ window.addEventListener('storage', (e) => { if (e.key === STORE_KEY) { data = lo
 // Re-render when coming back to the app (date may have changed overnight).
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#sheet').hidden) render(); });
 
+/* ---------- 🐍 rattle ---------- */
+const RATTLE_VIBRATION = Array.from({ length: 36 }, (_, i) => (i % 2 ? 22 : 38)); // buzz-pause… like a rattle
+let rattleAudio;
+function playRattle() {
+  try { navigator.vibrate?.(RATTLE_VIBRATION); } catch {}
+  rattleAudio ||= new Audio('sounds/rattle.wav');
+  rattleAudio.currentTime = 0;
+  return rattleAudio.play().then(() => true).catch(() => false); // may be refused if the phone wants a tap first
+}
+function ringReceived(from) {
+  playRattle().then((played) => {
+    if (played) toast(`🐍 ${from} is ringing you!`);
+    else showRingToast(from);
+  });
+}
+// The phone refused to play sound without a tap: offer a button.
+function showRingToast(from) {
+  openSheet(`<div style="text-align:center"><div style="font-size:56px">🐍</div><h3>${esc(from)} is ringing you!</h3>
+    <div class="actions"><button type="button" class="btn primary" data-action="sync-rattle-test">Play the rattle</button><button type="button" class="btn" data-action="close-sheet">OK</button></div></div>`);
+}
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data?.type === 'ring') ringReceived(e.data.from || 'Someone'); });
+}
+
 /* ================= start ================= */
 Sync.start(); // first: it reads invite links (#join=…)
 setTab(location.hash.slice(1) || 'home');
+{ // opened from a ring notification: ?ring=Name
+  const q = new URLSearchParams(location.search);
+  if (q.has('ring')) { history.replaceState(null, '', location.pathname + location.hash); ringReceived(q.get('ring') || 'Someone'); }
+}
 $('#sync-status').onclick = settingsForm;
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

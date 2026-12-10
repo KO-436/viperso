@@ -146,3 +146,76 @@ grant  execute on function public.join_space(text, text)               to authen
 grant  execute on function public.leave_space(uuid)                    to authenticated;
 grant  execute on function public.new_invite_code(uuid)                to authenticated;
 grant  execute on function public.space_preview(text)                  to authenticated;
+
+-- ============================================================================
+-- 🐍 Ring: a button that makes the other phones of the home rattle.
+-- (Added later. Running the whole file again is safe.)
+-- ============================================================================
+-- Where to send a ring: one row per phone that turned rings on.
+create table if not exists public.push_subs (
+  endpoint   text primary key,
+  user_id    uuid not null,
+  p256dh     text not null,
+  auth       text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists push_subs_user on public.push_subs (user_id);
+-- When each person last rang (to stop accidental floods).
+create table if not exists public.rings (
+  space_id uuid not null references public.spaces(id) on delete cascade,
+  user_id  uuid not null,
+  at       timestamptz not null default now(),
+  primary key (space_id, user_id)
+);
+alter table public.push_subs enable row level security;  -- no policies: only the functions below touch them
+alter table public.rings     enable row level security;
+revoke all on public.push_subs, public.rings from anon, authenticated;
+
+create or replace function public.save_push_sub(p_endpoint text, p_p256dh text, p_auth text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  insert into push_subs (endpoint, user_id, p256dh, auth) values (p_endpoint, auth.uid(), p_p256dh, p_auth)
+    on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth;
+end $$;
+
+create or replace function public.remove_push_sub(p_endpoint text)
+returns void language sql security definer set search_path = public as $$
+  delete from push_subs where endpoint = p_endpoint and user_id = auth.uid();
+$$;
+
+-- Used by the "ring" function: the phones of the other people of my home, and my name.
+-- At most one ring every 5 seconds per person.
+create or replace function public.ring_targets(p_space uuid)
+returns table (endpoint text, p256dh text, auth_key text, member text, from_name text)
+language plpgsql security definer set search_path = public as $$
+declare me text;
+begin
+  select m.name into me from members m join spaces s on s.id = m.space_id
+    where m.space_id = p_space and m.user_id = auth.uid() and s.kind = 'home';
+  if not found then raise exception 'not in this home'; end if;
+  if exists (select 1 from rings r where r.space_id = p_space and r.user_id = auth.uid() and r.at > now() - interval '5 seconds')
+    then raise exception 'too fast'; end if;
+  insert into rings (space_id, user_id) values (p_space, auth.uid())
+    on conflict (space_id, user_id) do update set at = now();
+  return query
+    select ps.endpoint, ps.p256dh, ps.auth, m.name, me
+    from members m left join push_subs ps on ps.user_id = m.user_id
+    where m.space_id = p_space and m.user_id <> auth.uid();
+end $$;
+
+-- Phones that uninstalled the app: forget them (only phones of people in my homes).
+create or replace function public.drop_push_subs(p_endpoints text[])
+returns void language sql security definer set search_path = public as $$
+  delete from push_subs ps where ps.endpoint = any(p_endpoints) and ps.user_id in (
+    select m2.user_id from members m1 join members m2 on m2.space_id = m1.space_id where m1.user_id = auth.uid());
+$$;
+
+revoke execute on function public.save_push_sub(text, text, text) from anon, public;
+revoke execute on function public.remove_push_sub(text)           from anon, public;
+revoke execute on function public.ring_targets(uuid)              from anon, public;
+revoke execute on function public.drop_push_subs(text[])          from anon, public;
+grant  execute on function public.save_push_sub(text, text, text) to authenticated;
+grant  execute on function public.remove_push_sub(text)           to authenticated;
+grant  execute on function public.ring_targets(uuid)              to authenticated;
+grant  execute on function public.drop_push_subs(text[])          to authenticated;

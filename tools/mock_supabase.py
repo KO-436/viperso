@@ -10,6 +10,9 @@ refresh = {}    # refresh_token -> user_id
 spaces = {}     # id -> dict
 members = []    # dicts
 items = {}      # id -> dict
+subs = {}       # endpoint -> {user_id, p256dh, auth}
+rings = {}      # (space, user) -> time
+pushes = []     # what the ring function would have sent
 LOG = []
 
 def now():
@@ -68,6 +71,7 @@ class H(BaseHTTPRequestHandler):
         uid = self.uid()
         if not uid: return self.reply(401, {'message': 'JWT expired'})
         LOG.append(('GET', u.path, uid[:6]))
+        if u.path == '/_pushes': return self.reply(200, pushes)
         if u.path == '/rest/v1/items':
             rows = [r for r in items.values() if can_access(uid, r['space_id'])]
             if 'updated_at' in q:
@@ -102,6 +106,20 @@ class H(BaseHTTPRequestHandler):
                 row = {'id': r['id'], 'space_id': r['space_id'], 'kind': r['kind'], 'data': reorder(r['data']), 'deleted': r['deleted'], 'updated_at': now(), 'updated_by': uid}
                 items[r['id']] = row; out.append(row)
             return self.reply(201, out)
+        if u.path == '/functions/v1/ring':   # same as supabase/functions/ring, without really sending
+            import time
+            sp = spaces.get(b.get('space'))
+            me = next((x for x in members if sp and sp['kind'] == 'home' and x['space_id'] == sp['id'] and x['user_id'] == uid), None)
+            if not me: return self.reply(400, {'error': 'not in this home'})
+            k = (sp['id'], uid)
+            if time.time() - rings.get(k, 0) < 5: return self.reply(400, {'error': 'too fast'})
+            rings[k] = time.time()
+            others = [x for x in members if x['space_id'] == sp['id'] and x['user_id'] != uid]
+            reached = [x['name'] for x in others if any(v['user_id'] == x['user_id'] for v in subs.values())]
+            for x in others:
+                for e, v in subs.items():
+                    if v['user_id'] == x['user_id']: pushes.append({'to': x['name'], 'endpoint': e, 'from': me['name']})
+            return self.reply(200, {'reached': reached, 'notReached': [x['name'] for x in others if x['name'] not in reached]})
         m = re.match(r'/rest/v1/rpc/(\w+)', u.path)
         if m:
             fn = m.group(1)
@@ -119,6 +137,12 @@ class H(BaseHTTPRequestHandler):
                 if mm: mm['name'] = b['p_name']
                 else: members.append({'space_id': s['id'], 'user_id': uid, 'name': b['p_name']})
                 return self.reply(200, s)
+            if fn == 'save_push_sub':
+                subs[b['p_endpoint']] = {'user_id': uid, 'p256dh': b['p_p256dh'], 'auth': b['p_auth']}
+                return self.reply(204)
+            if fn == 'remove_push_sub':
+                if subs.get(b['p_endpoint'], {}).get('user_id') == uid: subs.pop(b['p_endpoint'])
+                return self.reply(204)
             if fn == 'leave_space':
                 members[:] = [x for x in members if not (x['space_id'] == b['p_space'] and x['user_id'] == uid)]
                 return self.reply(204)
