@@ -1,0 +1,22 @@
+{
+  "name": "Orga",
+  "short_name": "Orga",
+  "description": "Our day-to-day: money, calendar, groceries and tasks.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f5f2",
+  "theme_color": "#2f6f5e",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Groceries", "url": "./#groceries" },
+    { "name": "Tasks", "url": "./#tasks" },
+    { "name": "Add expense", "url": "./#money" },
+    { "name": "Events", "url": "./#events" }
+  ]
+}

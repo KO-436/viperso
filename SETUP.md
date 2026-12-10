@@ -1,0 +1,52 @@
+# Set up sharing between phones (one time, free)
+
+Orga uses **Supabase** (free plan) as a small online database. It takes about 10 minutes.
+
+## 1. Create the Supabase project
+
+1. Go to https://supabase.com and sign up (free).
+2. **New project**. Pick any name (e.g. `orga`) and a database password (save it somewhere; Orga doesn't need it). For the region, pick one close to you, e.g. *Central EU (Frankfurt)* or *West EU (Paris)*.
+3. Wait a minute for it to start.
+
+## 2. Create the tables
+
+1. In the project, open **SQL Editor** → **New query**.
+2. Paste the whole content of [`supabase/schema.sql`](supabase/schema.sql) and click **Run**. It should say *Success*.
+
+## 3. Allow invite-link sign-in
+
+Orga gives each phone a silent account, so nobody types an email or a password.
+
+- Go to **Authentication** → **Sign In / Providers** (the name may differ slightly) and turn on **Allow anonymous sign-ins**. Save.
+
+## 4. Connect the app
+
+1. Go to **Project Settings** → **API** (or **Data API** / **API Keys**).
+2. Copy the **Project URL** and the public key (called **anon public** or **publishable**). Don't use the *service_role* or *secret* key.
+3. Paste them into [`config.js`](config.js):
+
+```js
+window.ORGA_CONFIG = {
+  supabaseUrl: 'https://xxxxxxxx.supabase.co',
+  supabaseAnonKey: 'eyJ…  or  sb_publishable_…',
+};
+```
+
+This key is meant to be public: the rules in `schema.sql` make sure people only see the homes and events they joined.
+
+## 5. Put the app online
+
+Publish the folder with GitHub Pages (see the README). Invite links point to wherever the app is hosted, so everyone needs to use that same address.
+
+## 6. Start sharing
+
+- **Home:** on your phone, open **Settings → Sharing → Share this home**, enter your name, then send the invite link to the people you live with. They open it, type their name, and you're synced.
+- **Event with friends:** open the event → **Share** (or **Invite**). Friends who open the link see only that event, not your home, and can add expenses from their own phone.
+
+## Good to know
+
+- **Offline:** everything still works offline; changes sync when the phone is back online. Phones check for changes when Orga is opened, then every 30 seconds while it stays open.
+- **Same item edited at the same time:** the last save wins for that item (e.g. one expense). Different items never conflict.
+- **New phone or cleared browser data:** the silent account lives on the phone. If it's lost, just open the invite link again (Settings → Sharing → Invite someone, from another member's phone).
+- **Free plan:** Supabase pauses free projects after about a week with no activity at all. Daily use keeps it awake; if it ever pauses, click *Restore* in the Supabase dashboard. Nothing is lost.
+- **Testing without Supabase:** `tools/mock_supabase.py` is a small local stand-in for development (`python3 tools/mock_supabase.py 8643`, then point `config.js` at `http://127.0.0.1:8643` with any key).
