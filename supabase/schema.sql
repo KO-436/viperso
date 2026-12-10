@@ -60,6 +60,15 @@ drop trigger if exists items_touch on public.items;
 create trigger items_touch before insert or update on public.items
   for each row execute function public.touch_item();
 
+-- Let signed-in phones reach the tables through the Data API (needed if Supabase's
+-- "Grant API access to new tables automatically" was turned off). The rules below still
+-- decide which rows each person sees. Visitors who are not signed in get nothing.
+grant usage on schema public to authenticated;
+grant select, insert, update on public.items   to authenticated;
+grant select, update         on public.spaces  to authenticated;
+grant select, update         on public.members to authenticated;
+revoke all on public.items, public.spaces, public.members from anon;
+
 alter table public.spaces  enable row level security;
 alter table public.members enable row level security;
 alter table public.items   enable row level security;
