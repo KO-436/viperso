@@ -211,7 +211,9 @@ main { padding: 4px 16px 72px; max-width: 720px; margin: 0 auto; outline: none; 
 .cal-day.selected .cal-dots i { background: currentColor; }
 .cal-dots i.task { background: var(--warn); }
 .cal-dots i.plan { background: var(--accent); border-radius: 1px; }
-.time { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 14px; width: 48px; flex: none; color: var(--accent); }
+.time { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 14px; width: 52px; flex: none; color: var(--accent); line-height: 1.25; }
+.time small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
+a.chip { color: inherit; text-decoration: none; }
 
 /* ---------- sheet ---------- */
 .sheet-backdrop {
@@ -305,6 +307,13 @@ button.cat-row { all: unset; display: block; width: 100%; padding: 6px 0; cursor
 .person-row { display: flex; gap: 6px; margin-bottom: 8px; }
 .person-row input { flex: 1; }
 a.grow:active { opacity: .6; }
+
+/* ---------- task categories ---------- */
+.cat-filter { flex-wrap: nowrap; overflow-x: auto; margin: -4px 0 14px; padding-bottom: 2px; scrollbar-width: none; }
+.cat-filter::-webkit-scrollbar { display: none; }
+.cat-filter .chip { flex: none; white-space: nowrap; }
+.cat-filter .chip.new { border-style: dashed; color: var(--accent); }
+.pill.cat { background: var(--accent-soft); color: var(--accent); }
 
 /* ---------- sync status ---------- */
 .topbar .grow { flex: 1; }

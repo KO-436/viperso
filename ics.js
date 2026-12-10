@@ -132,24 +132,75 @@ const ICS = (() => {
       const starts = e.rule && !e.recurrenceId ? expand(e.start.date, e.rule, e.exdates, fromD, toD) : [e.start.date];
       for (const s of starts) {
         if (e.rule && !e.recurrenceId && overrides.has(e.uid + '|' + ymd(s))) continue;
-        // all-day events that span several days (holidays, trips): one entry per day, max 31
-        let days = 1;
-        if (e.start.allDay && e.end?.allDay) days = Math.min(31, Math.max(1, Math.round((e.end.date - e.start.date) / 864e5)));
-        for (let i = 0; i < days; i++) {
-          const d = new Date(s); d.setDate(d.getDate() + i);
-          if (d < fromD || d > toD) continue;
-          events.push({
-            uid: e.uid || '',
-            title: (e.title || '(No title)') + (days > 1 ? ` (${i + 1}/${days})` : ''),
-            date: ymd(d),
-            time: e.start.allDay ? '' : hm(d),
-            notes: [e.location, e.description].filter(Boolean).join(' · ').replace(/\s+/g, ' ').slice(0, 300),
-          });
+        // keep the length of the event (same for every repeat)
+        const len = e.end ? e.end.date - e.start.date : 0;
+        let endDate = '', endTime = '';
+        if (e.start.allDay) {
+          const days = Math.max(1, Math.round(len / 864e5)); // DTEND of all-day events is the day after
+          if (days > 1) { const x = new Date(s); x.setDate(x.getDate() + days - 1); endDate = ymd(x); }
+        } else if (len > 0) {
+          const x = new Date(s.getTime() + len);
+          endTime = hm(x);
+          if (ymd(x) !== ymd(s)) endDate = ymd(x);
         }
+        events.push({
+          uid: e.uid || '',
+          title: e.title || '(No title)',
+          date: ymd(s),
+          time: e.start.allDay ? '' : hm(s),
+          endDate, endTime,
+          notes: [e.location, e.description].filter(Boolean).join(' · ').replace(/\s+/g, ' ').slice(0, 300),
+        });
       }
     }
     return { name, events };
   }
 
-  return { parseICS };
+  /* ---------- writing .ics (for Google Calendar, Infomaniak, Apple…) ---------- */
+  const escText = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
+  const fold = (line) => { const out = []; while (line.length > 74) { out.push(line.slice(0, 74)); line = ' ' + line.slice(74); } out.push(line); return out.join('\r\n'); };
+  const d8 = (s) => s.replace(/-/g, '');
+  const dt = (date, time) => `${d8(date)}T${time.replace(':', '')}00`;
+  const nextDay = (s) => { const [y, m, d] = s.split('-').map(Number); return ymd(new Date(y, m - 1, d + 1)); };
+  // Start/end of an entry in iCalendar form. Times are "floating": the calendar app's own time zone.
+  function range(e) {
+    const endDate = e.endDate || e.date;
+    if (!e.time) return { allDay: true, start: d8(e.date), end: d8(nextDay(endDate)) };
+    let endTime = e.endTime;
+    if (!endTime) { // no end given: one hour
+      const [h, m] = e.time.split(':').map(Number);
+      const x = new Date(2000, 0, 1, h + 1, m);
+      endTime = hm(x);
+      if (h >= 23) return { allDay: false, start: dt(e.date, e.time), end: dt(nextDay(e.date), endTime) };
+    }
+    return { allDay: false, start: dt(e.date, e.time), end: dt(endDate, endTime) };
+  }
+  function toICS(entries, calName) {
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ViperSo//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + escText(calName)];
+    for (const e of entries) {
+      const r = range(e);
+      const who = (e.people || []).join(', ');
+      lines.push('BEGIN:VEVENT', `UID:${e.id}@viperso`, `DTSTAMP:${stamp}`,
+        r.allDay ? `DTSTART;VALUE=DATE:${r.start}` : `DTSTART:${r.start}`,
+        r.allDay ? `DTEND;VALUE=DATE:${r.end}` : `DTEND:${r.end}`,
+        'SUMMARY:' + escText(e.title));
+      const desc = [who && 'With: ' + who, e.notes].filter(Boolean).join('\n');
+      if (desc) lines.push('DESCRIPTION:' + escText(desc));
+      lines.push('END:VEVENT');
+    }
+    lines.push('END:VCALENDAR');
+    return lines.map(fold).join('\r\n') + '\r\n';
+  }
+  // Link that opens Google Calendar with the event filled in, ready to save.
+  function googleLink(e) {
+    const r = range(e);
+    const who = (e.people || []).join(', ');
+    const q = new URLSearchParams({ action: 'TEMPLATE', text: e.title, dates: `${r.start}/${r.end}`,
+      details: [who && 'With: ' + who, e.notes].filter(Boolean).join('\n') });
+    if (!r.allDay) q.set('ctz', Intl.DateTimeFormat().resolvedOptions().timeZone);
+    return 'https://calendar.google.com/calendar/render?' + q.toString();
+  }
+
+  return { parseICS, toICS, googleLink };
 })();
