@@ -741,14 +741,17 @@ function settingsForm() {
     </form>`,
     (fd, _sub, raw) => {
     const list = (v) => v.split(',').map((x) => x.trim()).filter(Boolean);
+    // People added on another phone while this sheet was open: keep them.
+    const addedMeanwhile = s.people.filter((p) => !openedPeople.includes(p));
     const olds = [...document.querySelectorAll('#people-list [name=person]')].map((i) => i.dataset.old || '');
     const names = raw.getAll('person').map((x) => x.trim());
     const people = [];
     names.forEach((n, i) => {
       if (!n || people.includes(n)) return;
       people.push(n);
-      if (olds[i] && olds[i] !== n) renamePerson(olds[i], n);
+      if (olds[i] && olds[i] !== n) { renamePerson(olds[i], n); Sync.renamed(olds[i], n); }
     });
+    addedMeanwhile.forEach((p) => { if (!people.includes(p)) people.push(p); });
     s.people = people.length ? people : ['Me'];
     s.currency = fd.currency.trim() || '€';
     s.startingBalance = parseFloat(String(fd.startingBalance).replace(',', '.')) || 0;
@@ -757,8 +760,12 @@ function settingsForm() {
     s.taskCategories = list(fd.taskcats);
     if (!s.people.includes(ui.taskFilter) && !['open', 'done'].includes(ui.taskFilter)) ui.taskFilter = 'open';
     toast('Settings saved');
+    setTimeout(() => Sync.checkMembers().catch(() => {}), 300);
   });
+  const openedPeople = [...s.people];
   Sync.fillMembers();
+  // Keep "People at home" fresh while this sheet is open (sync normally waits until it closes).
+  const keepFresh = setInterval(() => { if (!document.getElementById('people-list')) clearInterval(keepFresh); else Sync.pull({ force: true }); }, 4000);
   $('#add-person').onclick = () => {
     $('#people-list').insertAdjacentHTML('beforeend', personInput(''));
     $('#people-list').lastElementChild.querySelector('input').focus();

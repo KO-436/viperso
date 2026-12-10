@@ -85,7 +85,17 @@ class H(BaseHTTPRequestHandler):
             return self.reply(200, [s for s in spaces.values() if can_access(uid, s['id'])])
         if u.path == '/rest/v1/members':
             sid = q['space_id'][0][3:]
-            return self.reply(200, [{'name': m['name']} for m in members if m['space_id'] == sid and can_access(uid, sid)])
+            return self.reply(200, [{'name': m['name'], 'user_id': m['user_id']} for m in members if m['space_id'] == sid and can_access(uid, sid)])
+        self.reply(404, {'message': 'not found'})
+
+    def do_PATCH(self):
+        u = urlparse(self.path); q = parse_qs(u.query); uid = self.uid(); b = self.body()
+        if not uid: return self.reply(401, {'message': 'JWT expired'})
+        if u.path == '/rest/v1/members':
+            sid, who = q['space_id'][0][3:], q['user_id'][0][3:]
+            for m in members:
+                if m['space_id'] == sid and m['user_id'] == who == uid: m['name'] = b['name']
+            return self.reply(204)
         self.reply(404, {'message': 'not found'})
 
     def do_POST(self):

@@ -412,9 +412,32 @@ const Sync = (() => {
     const el = document.getElementById('home-members');
     if (!el || !st.homeId) return;
     try {
-      const ms = await http(`/rest/v1/members?space_id=eq.${st.homeId}&select=name`);
-      el.textContent = ms.map((m) => m.name || '?').join(', ') + (ms.length === 1 ? ' (only you so far)' : '');
+      pull({ force: true }).catch(() => {}); // fresh "People at home" from the others, even with Settings open
+      const ms = await checkMembers();
+      const me = st.session?.user_id;
+      el.textContent = ms.map((m) => (m.name || '?') + (m.user_id === me ? ' (you)' : '')).join(', ') + (ms.length === 1 ? ': only you so far' : '');
     } catch { el.textContent = navigator.onLine ? 'Could not load members' : 'Offline'; }
+  }
+  // Everyone who joined the home belongs in "People at home".
+  async function checkMembers() {
+    if (!connected() || !st.homeId) return [];
+    const ms = await http(`/rest/v1/members?space_id=eq.${st.homeId}&select=name,user_id&order=joined_at.asc`);
+    const missing = ms.map((m) => m.name).filter((n) => n && !data.settings.people.includes(n));
+    if (missing.length) {
+      missing.forEach(adoptName);
+      save();
+      const list = document.getElementById('people-list');
+      if (list) missing.forEach((n) => list.insertAdjacentHTML('beforeend', personInput(n)));
+      else if (!uiBusy()) render();
+    }
+    return ms;
+  }
+  // Renamed in "People at home": if it's me, update my name in the shared home too.
+  function renamed(from, to) {
+    if (!st.homeId || from !== st.myName) return;
+    st.myName = to; persist();
+    http(`/rest/v1/members?space_id=eq.${st.homeId}&user_id=eq.${st.session.user_id}`, { method: 'PATCH', body: { name: to } })
+      .then(fillMembers).catch(() => {});
   }
   function action(name) {
     if (name === 'sync-create-home') {
@@ -512,7 +535,7 @@ const Sync = (() => {
     if (!enabled) return;
     setStatus(navigator.onLine ? 'ok' : 'offline');
     if (!st.session) return;
-    if (connected()) { refreshSpaces().then(() => pull({ force: true })).catch(() => {}); refreshSubscription().catch(() => {}); }
+    if (connected()) { refreshSpaces().then(() => pull({ force: true })).then(checkMembers).catch(() => {}); refreshSubscription().catch(() => {}); }
     if (Object.keys(st.pending).length) schedulePush(1000);
   }
   setInterval(() => { if (!document.hidden) pull(); }, POLL_MS);
@@ -522,6 +545,7 @@ const Sync = (() => {
   window.addEventListener('hashchange', () => { const m = location.hash.match(/^#join=([\w-]+)/); if (m) handleJoinLink(m[1]); });
 
   return { enabled, start, onSave, settingsHTML, fillMembers, action, invitePlan, meFor, isShared: (p) => !!p.space, pull, push, ring,
+    renamed, checkMembers,
     get homeShared() { return enabled && !!st.homeId; },
     get state() { return st; } };
 })();
