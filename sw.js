@@ -1,8 +1,8 @@
 // Offline support: the app keeps working without a connection.
 // The app always loads fresh files when online; VERSION only renames the offline cache.
-const VERSION = 'viperso-v2';
+const VERSION = 'viperso-v3';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'ics.js', 'events.js', 'sync.js', 'manifest.webmanifest',
-  'sounds/rattle.wav', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png'];
+  'sounds/rattle.wav', 'icons/ring.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -42,7 +42,7 @@ self.addEventListener('push', (e) => {
     wins.forEach((w) => w.postMessage({ type: 'ring', from })); // an open app plays the rattle itself (unless silenced)
     await self.registration.showNotification(muted ? `${from} rang you` : `Ssss… ${from} is ringing you!`, {
       body: muted ? 'Rings are off on this phone' : 'Tap to open ViperSo',
-      icon: 'icons/icon-192.png',
+      icon: 'icons/ring.png',
       badge: 'icons/icon-192.png',
       tag: 'ring', renotify: !muted, requireInteraction: !muted, silent: muted,
       ...(muted ? {} : { vibrate: RATTLE_VIBRATION }),
