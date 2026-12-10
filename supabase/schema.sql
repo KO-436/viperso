@@ -1,4 +1,4 @@
--- Orga: shared data for homes and events.
+-- ViperSo: shared data for homes and events.
 -- Run this once in Supabase → SQL Editor → New query → paste → Run.
 --
 -- Model

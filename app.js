@@ -1,9 +1,9 @@
-/* Orga — money, calendar, groceries, tasks, events.
+/* ViperSo — money, calendar, groceries, tasks, events.
    Plain JS, no build step. Data lives on the device (localStorage). */
 'use strict';
 
 /* ================= storage ================= */
-const STORE_KEY = 'orga.v1';
+const STORE_KEY = 'orga.v1'; // storage name kept from the app's first name, so existing data stays
 const DEFAULT_DATA = () => ({
   transactions: [],   // {id, type:'in'|'out', amount, label, category, date, who}
   events: [],         // {id, title, date, time, end, notes, who}
@@ -112,7 +112,7 @@ window.addEventListener('hashchange', () => setTab(location.hash.slice(1)));
 /* ================= render ================= */
 function render() {
   $('#view-title').textContent = TITLES[ui.tab];
-  document.title = ui.tab === 'home' ? 'Orga' : `${TITLES[ui.tab]} · Orga`;
+  document.title = ui.tab === 'home' ? 'ViperSo' : `${TITLES[ui.tab]} · ViperSo`;
   document.querySelectorAll('.tabbar button').forEach((b) => b.dataset.tab === ui.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('#fab').hidden = ui.tab === 'groceries';
   $('#view').innerHTML = VIEWS[ui.tab]();
@@ -607,7 +607,7 @@ function settingsForm() {
       <div class="actions"><button type="button" class="btn" data-action="calendars">Import from Google / Infomaniak…</button></div>
 
       <div class="section-title" style="margin-top:28px">Backup</div>
-      <p class="small muted" style="margin:0 4px 10px">A copy of everything stays on this phone, so Orga works offline. Export a backup file now and then.</p>
+      <p class="small muted" style="margin:0 4px 10px">A copy of everything stays on this phone, so ViperSo works offline. Export a backup file now and then.</p>
       <div class="actions">
         <button type="button" class="btn" data-action="export">Export</button>
         <label class="btn" style="text-align:center;cursor:pointer">Import<input type="file" accept="application/json,.json" id="import-file" hidden></label>
@@ -646,7 +646,7 @@ function settingsForm() {
       if (!confirm('Replace all current data with this backup?')) return;
       localStorage.setItem(STORE_KEY, JSON.stringify(parsed));
       data = load(); closeSheet(); render(); toast('Backup restored');
-    } catch { toast('That file is not an Orga backup'); }
+    } catch { toast('That file is not an ViperSo backup'); }
   };
 }
 function personInput(name) {
@@ -669,7 +669,7 @@ function exportData() {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `orga-backup-${today()}.json`;
+  a.download = `viperso-backup-${today()}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -733,7 +733,7 @@ async function importICSFiles(files) {
 
 function removeCalendar(id) {
   const cal = data.calendars.find((c) => c.id === id);
-  if (!cal || !confirm(`Remove "${cal.name}" and its ${cal.count} events from Orga?`)) return;
+  if (!cal || !confirm(`Remove "${cal.name}" and its ${cal.count} events from ViperSo?`)) return;
   data.calendars = data.calendars.filter((c) => c.id !== id);
   data.events = data.events.filter((e) => e.cal !== id);
   save(); render(); calendarsSheet();
@@ -741,7 +741,7 @@ function removeCalendar(id) {
 
 function installHelp() {
   openSheet(`
-    <h3>Install Orga on your phone</h3>
+    <h3>Install ViperSo on your phone</h3>
     <p><strong>iPhone (Safari)</strong><br><span class="muted">Tap the Share button → “Add to Home Screen”.</span></p>
     <p><strong>Android (Chrome)</strong><br><span class="muted">Tap the ⋮ menu → “Install app” or “Add to Home screen”.</span></p>
     <p class="small muted">It then opens full-screen like a normal app and works offline.</p>

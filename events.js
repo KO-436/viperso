@@ -1,4 +1,4 @@
-/* Orga — Events: trips, parties, weekends… with shared expenses (who owes whom), notes and links.
+/* ViperSo — Events: trips, parties, weekends… with shared expenses (who owes whom), notes and links.
    Loaded before app.js; uses its helpers (data, esc, openSheet, …) at call time. */
 'use strict';
 

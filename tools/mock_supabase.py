@@ -1,4 +1,4 @@
-"""Tiny stand-in for the Supabase endpoints Orga uses, with the same access rules as schema.sql.
+"""Tiny stand-in for the Supabase endpoints ViperSo uses, with the same access rules as schema.sql.
 In-memory only. For local testing."""
 import json, uuid, secrets, re, sys
 from datetime import datetime, timezone

@@ -1,4 +1,4 @@
-/* Orga — sharing between phones through Supabase (free plan).
+/* ViperSo — sharing between phones through Supabase (free plan).
    - Each phone signs in silently (anonymous account). Nobody types an email or password.
    - A "space" is a home or an event. You join one with its invite link.
    - Every item (expense, task, grocery, event expense…) is one row. Phones send what changed
@@ -8,11 +8,11 @@
 'use strict';
 
 const Sync = (() => {
-  const CFG = window.ORGA_CONFIG || {};
+  const CFG = window.VIPERSO_CONFIG || {};
   const URL_ = (CFG.supabaseUrl || '').replace(/\/+$/, '');
   const KEY = CFG.supabaseAnonKey || '';
   const enabled = !!(URL_ && KEY);
-  const STATE_KEY = 'orga.sync.v1';
+  const STATE_KEY = 'orga.sync.v1'; // kept from the first name, so phones stay linked
   const HOME_KINDS = { tx: 'transactions', event: 'events', grocery: 'groceries', task: 'tasks', calendar: 'calendars' };
   const PLAN_KINDS = ['plan', 'plan_expense', 'plan_link'];
   const POLL_MS = 30000; // check for others' changes every 30 s while open, and whenever the app is reopened
@@ -292,9 +292,9 @@ const Sync = (() => {
     const s = st.spaces[spaceId];
     if (!s) return toast('Not shared yet');
     const url = inviteUrl(s.invite_code);
-    const text = what === 'home' ? 'Join our home on Orga:' : `Join "${s.name}" on Orga to add expenses:`;
+    const text = what === 'home' ? 'Join our home on ViperSo:' : `Join "${s.name}" on ViperSo to add expenses:`;
     try {
-      if (navigator.share) return await navigator.share({ title: 'Orga', text, url });
+      if (navigator.share) return await navigator.share({ title: 'ViperSo', text, url });
     } catch (e) { if (e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Invite link copied'); }
     catch {
@@ -310,7 +310,7 @@ const Sync = (() => {
   /* ---------- joining from a link (#join=CODE) ---------- */
   async function handleJoinLink(code) {
     history.replaceState(null, '', location.pathname + '#home');
-    if (!enabled) return toast('Sharing is not set up on this copy of Orga');
+    if (!enabled) return toast('Sharing is not set up on this copy of ViperSo');
     let info;
     try {
       await ensureSession();

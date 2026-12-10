@@ -1,4 +1,4 @@
-# Orga
+# ViperSo
 
 Our day-to-day in one app: **money balance, calendar, groceries, tasks and shared events**.
 
@@ -27,13 +27,13 @@ Then open http://localhost:8642.
 
 ## Sharing between phones
 
-Orga syncs a **home** (money, calendar, groceries, tasks, events) between the people who live together, and each **event** with the friends invited to it, through a free Supabase database. Joining is by invite link: no account, no password. Friends invited to an event see only that event.
+ViperSo syncs a **home** (money, calendar, groceries, tasks, events) between the people who live together, and each **event** with the friends invited to it, through a free Supabase database. Joining is by invite link: no account, no password. Friends invited to an event see only that event.
 
-One-time setup: see **[SETUP.md](SETUP.md)**. Without it, Orga works on a single device.
+One-time setup: see **[SETUP.md](SETUP.md)**. Without it, ViperSo works on a single device.
 
 ## Data
 
-Every phone keeps a full copy (`localStorage`), so Orga works offline and syncs when back online. **Settings → Export / Import** makes backup files.
+Every phone keeps a full copy (`localStorage`), so ViperSo works offline and syncs when back online. **Settings → Export / Import** makes backup files.
 
 ## Money recap
 
@@ -45,7 +45,7 @@ Trips, weekends, birthdays… Each event has its people (household and friends),
 
 ## Import calendars
 
-Orga reads standard `.ics` calendar files, so it works with Google Calendar, Infomaniak, Apple and Outlook exports.
+ViperSo reads standard `.ics` calendar files, so it works with Google Calendar, Infomaniak, Apple and Outlook exports.
 Go to **Calendar → Import calendar** (or Settings → Calendars) and pick one or more `.ics` files. Importing a calendar with the same name again replaces its events. Events from the last month up to one year ahead are imported, and repeating events are expanded.
 
 ## Files

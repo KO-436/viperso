@@ -1,11 +1,11 @@
 # Set up sharing between phones (one time, free)
 
-Orga uses **Supabase** (free plan) as a small online database. It takes about 10 minutes.
+ViperSo uses **Supabase** (free plan) as a small online database. It takes about 10 minutes.
 
 ## 1. Create the Supabase project
 
 1. Go to https://supabase.com and sign up (free).
-2. **New project**. Pick any name (e.g. `orga`) and a database password (save it somewhere; Orga doesn't need it). For the region, pick one close to you, e.g. *Central EU (Frankfurt)* or *West EU (Paris)*.
+2. **New project**. Pick any name (e.g. `viperso`) and a database password (save it somewhere; ViperSo doesn't need it). For the region, pick one close to you, e.g. *Central EU (Frankfurt)* or *West EU (Paris)*.
 3. Wait a minute for it to start.
 
 ## 2. Create the tables
@@ -15,7 +15,7 @@ Orga uses **Supabase** (free plan) as a small online database. It takes about 10
 
 ## 3. Allow invite-link sign-in
 
-Orga gives each phone a silent account, so nobody types an email or a password.
+ViperSo gives each phone a silent account, so nobody types an email or a password.
 
 - Go to **Authentication** → **Sign In / Providers** (the name may differ slightly) and turn on **Allow anonymous sign-ins**. Save.
 
@@ -26,7 +26,7 @@ Orga gives each phone a silent account, so nobody types an email or a password.
 3. Paste them into [`config.js`](config.js):
 
 ```js
-window.ORGA_CONFIG = {
+window.VIPERSO_CONFIG = {
   supabaseUrl: 'https://xxxxxxxx.supabase.co',
   supabaseAnonKey: 'eyJ…  or  sb_publishable_…',
 };
@@ -45,7 +45,7 @@ Publish the folder with GitHub Pages (see the README). Invite links point to whe
 
 ## Good to know
 
-- **Offline:** everything still works offline; changes sync when the phone is back online. Phones check for changes when Orga is opened, then every 30 seconds while it stays open.
+- **Offline:** everything still works offline; changes sync when the phone is back online. Phones check for changes when ViperSo is opened, then every 30 seconds while it stays open.
 - **Same item edited at the same time:** the last save wins for that item (e.g. one expense). Different items never conflict.
 - **New phone or cleared browser data:** the silent account lives on the phone. If it's lost, just open the invite link again (Settings → Sharing → Invite someone, from another member's phone).
 - **Free plan:** Supabase pauses free projects after about a week with no activity at all. Daily use keeps it awake; if it ever pauses, click *Restore* in the Supabase dashboard. Nothing is lost.
