@@ -1035,12 +1035,39 @@ function setRingMuted(on) {
   toast(on ? 'Rings off: they arrive silently on this phone' : 'Rings on: this phone will rattle');
 }
 const RATTLE_VIBRATION = Array.from({ length: 36 }, (_, i) => (i % 2 ? 22 : 38)); // buzz-pause… like a rattle
-let rattleAudio;
-function playRattle() {
+// iPhone only lets a web page make sound after a tap in it. So on every tap we "unlock" a Web Audio
+// player (silently); after that, a ring that arrives while ViperSo is open can rattle by itself.
+let rattleAudio, audioCtx, rattleBuffer;
+function unlockAudio() {
+  try {
+    audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state !== 'running') audioCtx.resume();
+    if (!rattleBuffer) {
+      rattleBuffer = 'loading';
+      fetch('sounds/rattle.wav').then((r) => r.arrayBuffer())
+        .then((b) => new Promise((ok, ko) => audioCtx.decodeAudioData(b, ok, ko)))
+        .then((buf) => { rattleBuffer = buf; }).catch(() => { rattleBuffer = null; });
+    }
+    // a silent sound started inside the tap is what unlocks iOS
+    const src = audioCtx.createBufferSource();
+    src.buffer = audioCtx.createBuffer(1, 1, 22050);
+    src.connect(audioCtx.destination); src.start(0);
+  } catch {}
+}
+['pointerdown', 'touchend', 'keydown'].forEach((ev) => document.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
+async function playRattle() {
   try { navigator.vibrate?.(RATTLE_VIBRATION); } catch {}
+  try {
+    if (audioCtx && audioCtx.state !== 'running') await Promise.race([audioCtx.resume(), new Promise((r) => setTimeout(r, 300))]);
+    if (audioCtx?.state === 'running' && rattleBuffer && rattleBuffer !== 'loading') {
+      const src = audioCtx.createBufferSource();
+      src.buffer = rattleBuffer; src.connect(audioCtx.destination); src.start(0);
+      return true;
+    }
+  } catch {}
   rattleAudio ||= new Audio('sounds/rattle.wav');
   rattleAudio.currentTime = 0;
-  return rattleAudio.play().then(() => true).catch(() => false); // may be refused if the phone wants a tap first
+  return rattleAudio.play().then(() => true).catch(() => false); // refused if the phone wants a tap first
 }
 function ringReceived(from) {
   if (ringMuted()) return toast(`${from} rang you (rings are off)`);

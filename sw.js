@@ -1,6 +1,6 @@
 // Offline support: the app keeps working without a connection.
 // The app always loads fresh files when online; VERSION only renames the offline cache.
-const VERSION = 'viperso-v4';
+const VERSION = 'viperso-v5';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'ics.js', 'events.js', 'sync.js', 'manifest.webmanifest',
   'sounds/rattle.wav', 'icons/ring.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png'];
 
