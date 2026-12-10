@@ -1069,21 +1069,30 @@ async function playRattle() {
   rattleAudio.currentTime = 0;
   return rattleAudio.play().then(() => true).catch(() => false); // refused if the phone wants a tap first
 }
-function ringReceived(from) {
+let lastRingAt = 0;
+function ringReceived(from, at = Date.now()) {
+  if (Math.abs(at - lastRingAt) < 1500) return; // same ring heard twice (two channels)
+  lastRingAt = at;
   if (ringMuted()) return toast(`${from} rang you (rings are off)`);
-  playRattle().then((played) => {
-    if (played) toast(`${from} is ringing you!`);
-    else showRingToast(from);
+  // always show who is ringing (as a message only, if a form is open, so nothing typed is lost)
+  if ($('#sheet').hidden || $('#ring-play')) showRingToast(from); else toast(`${from} is ringing you!`);
+  // iPhone plays its own beep at the same moment, which can cut the app's sound: try again just after.
+  const tryPlay = (left) => playRattle().then((ok) => {
+    if (ok) { const b = document.querySelector('#ring-play'); if (b) b.textContent = 'Play it again'; }
+    else if (left > 0) setTimeout(() => tryPlay(left - 1), 1200);
   });
+  tryPlay(2);
 }
 // The phone refused to play sound without a tap: offer a button.
 function showRingToast(from) {
   openSheet(`<div style="text-align:center"><div class="ring-big"><img src="icons/ring.png" alt=""></div><h3>${esc(from)} is ringing you!</h3>
-    <div class="actions"><button type="button" class="btn primary" data-action="sync-rattle-test">Play the rattle</button><button type="button" class="btn" data-action="close-sheet">OK</button></div></div>`);
+    <div class="actions"><button type="button" class="btn primary" id="ring-play" data-action="sync-rattle-test">Play the rattle</button><button type="button" class="btn" data-action="close-sheet">OK</button></div></div>`);
 }
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data?.type === 'ring') ringReceived(e.data.from || 'Someone'); });
+  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data?.type === 'ring') ringReceived(e.data.from || 'Someone', e.data.at); });
+  navigator.serviceWorker.startMessages?.(); // Safari keeps these messages queued until asked
 }
+try { new BroadcastChannel('viperso').onmessage = (e) => { if (e.data?.type === 'ring') ringReceived(e.data.from || 'Someone', e.data.at); }; } catch {}
 
 /* ================= start ================= */
 Sync.start(); // first: it reads invite links (#join=…)
